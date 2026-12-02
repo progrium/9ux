@@ -11,7 +11,8 @@ the real server exists.
 |---|---|---|---|
 | [rio.md](rio.md) | rio (stock files) | every rio program | `/dev`, `/mnt/wsys` |
 | [devux.md](devux.md) | rio (9/UX additions) | libux, uxd, Desktop, desktop clients | `/dev/ux` |
-| [ux.md](ux.md) | each libux app, aggregated by uxd | uxd, scripts, tests, other apps | `/mnt/ux` |
+| [uitree.md](uitree.md) | each libux app (and uxkit), aggregated by uxd | uxd, scripts, tests, other apps | `/mnt/ux/apps/APPID` |
+| [ux.md](ux.md) | uxd (and the older app tree, served now only by fakeapp) | scripts, tests, other apps | `/mnt/ux` |
 | [meta.md](meta.md) | uxmeta | Desktop, libux, launcher | `/mnt/meta` |
 | [res.md](res.md) | resfs | libux, Desktop | `/mnt/res` |
 | [clip.md](clip.md) | clipd | libux, any program | `/mnt/clip` |
@@ -20,6 +21,13 @@ the real server exists.
 servers (see [workplan.md](../workplan.md#ownership)). This file holds
 the conventions all of them share. A protocol document may tighten a
 rule here, but it says so where it does.
+
+**uitree is the exception.** An app's own tree follows uitree's spec,
+not these rules, where the two differ: its event lines put `seq=` last
+(`click - save via=ctl win=main seq=5`), state events coalesce instead
+of overflowing into `lost`, and a ctl write is all or nothing.
+[uitree.md](uitree.md) says how. Everything else here (`/dev/ux`,
+uxd's own files, uxmeta, resfs, clipd) follows this file.
 
 ## Words used
 

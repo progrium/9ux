@@ -5,7 +5,7 @@ applications their controls, windows, dialogs and menus.
 
 Its central rule: **controls are application state, not pixels.** Every
 libux application serves its windows and controls as a
-[uitree](../docs/spike-uitree.md) node tree over 9P, so a shell script
+[uitree](../docs/protocols/uitree.md) node tree over 9P, so a shell script
 and the on-screen UI see the same objects:
 
 ```text
@@ -225,12 +225,14 @@ view, icon view, file chooser), and `console`, a shell window's text
 registration, menu bar registration, the sample app, and menus,
 dialogs, alerts, strings and icons from resources (S10).
 
-Beyond uitree's own types, libux's catalog adds three things of its own
+Beyond uitree's own types, libux's catalog adds four things of its own
 ([types/](types/README.md)): a `selection` prop on `input` and
 `textarea` (rune offsets `Q0 Q1`), a `columns` prop on `list` (table's
 format, `id label width`; an item with columns is then tab-separated
-fields, its id first), and a `file-chooser` type with `dir`, `value`
-and `items` and the verbs `cd`, `choose` and `cancel`. The
+fields, its id first), a `file-chooser` type with `dir`, `value`
+and `items` and the verbs `cd`, `choose` and `cancel`, and on `console`
+the `term` and `screen` files and a `resize` event, for a console that
+is a terminal (`uxconsvt`, [vt.c](vt.c)). The
 spike's controls carry their props (select and radio-group `items` and
 `value`, slider `min`/`max`/`step`/`value`, switch `label`/`value`,
 tabs with a `tab` child per tab, svg `src`, styled-text `text` and
@@ -240,8 +242,8 @@ Not yet:
 
 - Controls are drawn in the 9/UX look from [assets/](../assets/README.md)
   (roles from `uxstyle.h`, glyphs from `uxglyphs.c`, fonts from
-  `fonts.ndb`); icons with no resource are grey squares, and radio
-  buttons aren't done yet.
+  `fonts.ndb`); icons with no resource are grey squares, and a
+  resource dialog's radio buttons are drawn as check boxes.
 - Drawing has been checked by hand under `h9 --gfx` with rio, not by the
   GUI harness yet; the input paths (clicks, typing, Tab, Enter, Esc)
   have no automated test until S0's harness can inject input.

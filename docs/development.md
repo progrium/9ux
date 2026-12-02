@@ -27,7 +27,7 @@ What that gives 9/UX:
 | Remote volumes for Desktop | A second h9 with `--serve` is a remote 9P file server; `--root 'tcp!host!564'` and `mount` let the session reach it. Good for acceptance criterion 7. |
 | Isolation | Copy-on-write root by default, `--write=ephemeral`, and `--net=disable`, so `mk install` and test runs never damage the root tree. |
 | CI | On x86_64 Linux without KVM, `--backend native` runs amd64 binaries at native speed, and an amd64 root can be unpacked from the release ISO. |
-| Later: a browser demo | h9 has a browser host, and graphics there is an accepted proposal (`browser-gfx`), which would make a live 9/UX demo page possible. |
+| A browser demo | h9's browser host runs 9front's 386 programs in a browser tab, with graphics on a canvas; the website's live demo is 9/UX on it (see [The web demo](#the-web-demo)). |
 
 Both projects pin 9front 11952, and `rio/` is imported from that
 release's source, so the rio we fork is the rio h9 runs.
@@ -97,23 +97,46 @@ root without changing it, use `h9 --write=ephemeral --writable "$H9ROOT"`.
 
 ## Tests
 
-Three layers, cheapest first:
+The kinds of test, cheapest first:
 
-1. **Unit tests** in each component, plain C run inside h9
-   (`h9 --rc 'cd resfs && mk test'`). Pure parsers such as resfs's are
-   also built for the host so they can be fuzzed with libFuzzer or AFL.
-2. **Interface tests**: rc scripts that start a component in a machine
-   and check its files (`cat /dev/ux/version`, write `activate` to a
-   control's `ctl`, read its `events`). These need no display for
-   anything below rio.
-3. **GUI tests**: a Zig harness under `test/harness`, modeled on h9's
+1. **Host tests**: pure parsers (resfs's, libux's VT emulator) built for
+   the host with sanitizers; resfs's is also fuzzed with libFuzzer.
+2. **Unit tests** in each component, plain C run inside h9
+   (`h9 --rc 'cd resfs && mk test'`).
+3. **Interface tests**: rc scripts that start a component in a machine
+   and check its files (`cat /dev/ux/version`, `echo click` to a node's
+   `ctl`, read its `events`). These need no display for anything below
+   rio.
+4. **System tests**: shell scripts on the host that drive several h9
+   machines, such as Desktop's remote volume served by `h9 --serve`.
+5. **GUI tests**: a Zig harness under `test/harness`, modeled on h9's
    `tests/backends.zig`, that embeds h9 with the headless backend, runs
    the rio fork, injects input, compares screen regions against golden
    images, and drives the 9P files at the same time. The Phase 0
    regression suite for stock rio behavior is `test/rio`.
 
-`scripts/test.sh` runs all of them; [testing.md](testing.md) says how to
-write each kind.
+`scripts/test.sh` runs all of them as its `host`, `unit` (unit and
+interface tests), `system` and `gui` layers; [testing.md](testing.md)
+says how to write each kind.
+
+## The web demo
+
+The website's live demo (`site/demo/`, and `site/progrium.html`, which
+adds a GitHub repository's files at run time) is 9/UX on h9's browser
+host, which runs 9front's 386 programs on h86, h9's 386 CPU compiled to
+wasm. It runs the same session as `scripts/run.sh`
+([`web/boot.rc`](../web/boot.rc), [`web/session.rc`](../web/session.rc)).
+
+```sh
+scripts/web.sh                 # build it into .local/web/demo
+```
+
+[`scripts/web.sh`](../scripts/web.sh) builds h9's browser host at
+`H9_WEB_REV` (a different pin from `H9_REV`), builds 9/UX for 386, and
+packs the root archive the page loads. The pages workflow
+(`.github/workflows/pages.yml`) builds it, runs the browser tests
+`test/web/demo.mjs` and `test/web/progrium.mjs`, and deploys only if
+they pass.
 
 ## What still needs a real 9front
 

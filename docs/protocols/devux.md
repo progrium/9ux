@@ -643,3 +643,4 @@ echo invoke hello-1 quit >/dev/ux/menubar/ctl
 | 1.0 | First version |
 | 1.1 | Drag and drop: `/dev/ux/drag/` and `feature drag` |
 | 1.2 | Window chrome: `chrome` on `ctl`, the `chrome` and `close` events, the `chrome` state flag, and `feature chrome` |
+| 1.2 | Themes: `theme light\|dark` on `ctl`, the `theme` line in `ctl`'s read, the `theme` event, and `feature theme` (added without a version bump; check the feature) |

@@ -1,9 +1,21 @@
 # Spike: uitree layout, svg and styled-text on libux
 
-**Status:** spike, not for merging as is. It answers one question from
-the uitree evaluation: can libux on libdraw do the three parts of
-uitree's required `core` profile that it lacked (flexbox layout, `svg`
-and `styled-text`)? It can, in about 1,700 lines of C.
+> **This is a history, not the reference.** How uitree works in 9/UX
+> today is in [protocols/uitree.md](protocols/uitree.md). This file
+> records how it got there, in order: the spike, uxkit and the
+> conformance suite, uxd's step 3, and libux's step 4, all merged in
+> progrium/9ux#25. Some details below are as they were at each step
+> and have since moved: uxkit's `model.c`, `cmd.c`, `ev.c`, `fs.c`,
+> `canvas.c`, `ui.c` and `catalog.c` are now libux's `tmodel.c`,
+> `tcmd.c`, `tev.c`, `tfs.c`, `tcanvas.c`, `trender.c` and
+> `tcatalog.c` (with `uxkit/main.c` the only uxkit file left), and
+> `uxkit/gencatalog.sh` is `libux/gencatalog.sh`. Later work (dark
+> mode, #26 and #27; the console as an xterm, #29) is in uitree.md.
+
+The spike answered one question from the uitree evaluation: can libux
+on libdraw do the three parts of uitree's required `core` profile that
+it lacked (flexbox layout, `svg` and `styled-text`)? It can, in about
+1,700 lines of C.
 
 Screenshots come from `test/spike/spike_test.zig`, which saves them to
 `.local/test/artifacts/spike-*.png`:

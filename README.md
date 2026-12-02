@@ -38,8 +38,11 @@ the end-to-end demo, and the open issues. What works today:
   double-click to open documents through the plumber. A remote 9P server
   works as a volume, and reports honestly what it can't do.
 - **libux Toolbox**: windows, menus, dialogs and alerts, and controls
-  (button, checkbox, text field, list, icon view), each app serving its
-  control tree over 9P, so `echo activate >.../ctl` presses a button.
+  (button, checkbox, text field, list, icon view, console, and uitree's
+  flexbox layout, svg, styled text, sliders, tabs and the rest). Each
+  app serves its windows and controls as a [uitree](docs/protocols/uitree.md)
+  node tree over 9P, so `echo click >.../win/main/save/ctl` presses a
+  button; `uxkit` lets an rc script build an app the same way.
 - **uxd** aggregates every app's tree at `/mnt/ux` with per-app policy;
   **uxmeta** keeps associations, volumes and Desktop layout in ndb files
   that survive restarts and external edits; **resfs** serves classic
@@ -65,8 +68,9 @@ and framebuffer in QEMU.
 | Directory | Component | Owns | Interface |
 |---|---|---|---|
 | [`rio/`](rio/) | Extended rio | Windows, desktop layer, global menu bar, input routing, drag brokering | Stock rio 9P files, plus `/dev/ux` ([devux.md](docs/protocols/devux.md)) |
-| [`libux/`](libux/) | Toolbox | Controls, layout, dialogs, menus, event model | C library; each app serves its control tree over 9P ([ux.md](docs/protocols/ux.md)) |
-| [`uxd/`](uxd/) | UI registry and broker | App registration, UI-tree aggregation, policy, event routing | `/mnt/ux` |
+| [`libux/`](libux/) | Toolbox | Controls, layout, dialogs, menus, event model | C library; each app serves its uitree node tree over 9P ([uitree.md](docs/protocols/uitree.md)) |
+| [`uxkit/`](uxkit/) | uitree host | The same tree for apps that aren't C: rc scripts and uitree's conformance suite | Serves `$ui` and runs a client in it ([uitree.md](docs/protocols/uitree.md)) |
+| [`uxd/`](uxd/) | UI registry and broker | App registration, UI-tree aggregation, policy, event routing | `/mnt/ux` ([ux.md](docs/protocols/ux.md)) |
 | [`uxmeta/`](uxmeta/) | Metadata service | Associations, volumes, preferences, Desktop layout | `/mnt/meta` over ndb files ([meta.md](docs/protocols/meta.md)) |
 | [`resfs/`](resfs/) | Resource file server | Decoding classic `.rsrc` icons, menus, dialogs, strings | Read-only `/mnt/res` ([res.md](docs/protocols/res.md)) |
 | [`clipd/`](clipd/) | Typed clipboard | Several representations of one copy, synced with snarf | `/mnt/clip` ([clip.md](docs/protocols/clip.md)) |
@@ -149,16 +153,21 @@ docs/
     testing.md         the test layers and how to write each kind
     vm.md              the 9front VM, for checks h9 can't stand in for
     h9-needs.md        gaps found in h9, with workarounds here
-    protocols/         every 9P interface between components
+    spike-uitree.md    how libux came to serve uitree, step by step
+    protocols/         every 9P interface between components (uitree.md: the app tree)
     images/            screenshots
 rio/                   rio fork (stock 9front rio 11952, plus 9/UX commits)
-libux/                 Toolbox library
+libux/                 Toolbox library and uitree host
+uxkit/                 uitree host for rc clients and the conformance suite
 uxd/                   UI registry and event broker
 uxmeta/                ndb-backed metadata service
 resfs/                 resource-fork file server
 clipd/                 typed clipboard
 desktop/                Desktop
 apps/sample/           libux sample app
+apps/runcmd/           Run Command
+apps/spike/            the uitree spike's demo (flexbox, svg, styled text)
+web/, site/            the website and its live demo's session
 assets/                style guide, mockups, icons, cursors, patterns
 test/                  harness, fakes, rio regression, GUI and e2e tests
 scripts/               pinned versions, h9.sh, run.sh, test.sh, vm.sh, zig.sh

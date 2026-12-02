@@ -1,7 +1,12 @@
 # 9/UX — A Macintosh-inspired graphical environment for 9front
 
 **Design draft:** v0.1 · 10 November 2026  
-**Status:** Proposed; no implementation implied
+**Status:** Implemented. Every component below exists in this
+repository, and v0.1's acceptance criteria are checked in
+[release.md](release.md). This is still the design as written; where
+the implementation chose differently, a note says so and links to the
+document that describes what was built. The biggest change: the app
+control tree in §5 is now [uitree](protocols/uitree.md)'s node tree.
 
 ## 1. Summary
 
@@ -124,7 +129,8 @@ Desktop state is keyed primarily by workspace, directory path, and entry name; o
 
 **Controls are actual application state, not just pixels.** Every 9/UX application publishes a typed control tree through a 9P server. Local UI code and remote/scripted clients observe the same state. `libux` may use in-process channels for speed, but its public object model is also exposed as 9P.
 
-Example published tree, aggregated by `uxd`:
+Example published tree, aggregated by `uxd` (as first sketched; see the
+note below for what was built):
 
 ```text
 /mnt/ux/
@@ -153,6 +159,26 @@ Example published tree, aggregated by `uxd`:
 
 The tree is illustrative, not a finalized wire specification. Paths use stable application-scoped control IDs (not labels or screen coordinates). Dynamic controls can appear and disappear. Window IDs correlate to rio's existing `winid`.
 
+> **As built.** libux first served this shape (`windows/N/controls/ID`,
+> [ux.md](protocols/ux.md)), then moved to uitree's node tree
+> ([uitree.md](protocols/uitree.md)): windows are named (`win/main`,
+> `win/folder-1`), controls nest as directories, and every node has
+> `type`, `style`, `bounds`, `ctl`, `events`, `tree` and a file per
+> prop. The same Save button is now:
+>
+> ```text
+> /mnt/ux/apps/sketch-1/win/main/save/
+>     type     # button
+>     label    # Save
+>     bounds   # 210 10 70 24
+>     ctl      # 'click'
+>     events   # click - save via=user win=main seq=5
+> ```
+>
+> uxd maps each named window to rio's `winid` (`/mnt/ux/windows`). The
+> conventions below hold, with uitree's event format and all-or-nothing
+> writes.
+
 ### Protocol conventions
 
 - **Read state, write commands:** UTF-8 text files for small properties; newline-delimited commands for `ctl`; separate streams for events. Binary assets are separate files.
@@ -165,6 +191,8 @@ The tree is illustrative, not a finalized wire specification. Paths use stable a
 ### User interface objects
 
 Initial primitives: `App`, `Window`, `Menu`, `Dialog`, `Button`, `TextField`, `Checkbox`, `List`, `ScrollView`, `IconView`, and `FileChooser`. Rectangular regions are local to the owning window. `libux` draws widgets into normal `libdraw` windows; rio never renders application controls.
+
+As built, these are uitree types (`button`, `input`, `checkbox`, `list`, `scroll`, `icon-view`, `file-chooser`, ...), joined by `console` (Run Command's terminal) and the rest of uitree's catalog: flexbox layout, `svg`, `styled-text`, `select`, `radio-group`, `slider`, `switch`, `tabs`, `canvas` and overlays. See [uitree.md](protocols/uitree.md#libuxs-c-api-on-the-tree).
 
 ### Menus, clipboard, and drag-and-drop
 
@@ -301,11 +329,11 @@ Boot 9front into extended rio. The desktop shows a named local volume and a remo
 
 ## 11. Open design questions
 
-- Should 9/UX be a compile-time rio fork, a runtime mode of rio, or a thin downstream patch set? **Provisional:** runtime mode with additive behavior.
-- Should the UI tree be hosted by each application and aggregated by `uxd`, or proxied wholly by `uxd`? **Provisional:** app-owned truth, brokered discovery and policy.
+- Should 9/UX be a compile-time rio fork, a runtime mode of rio, or a thin downstream patch set? **Settled:** a runtime mode of one rio binary, with additive behavior ([devux.md](protocols/devux.md#decisions)).
+- Should the UI tree be hosted by each application and aggregated by `uxd`, or proxied wholly by `uxd`? **Settled:** app-owned truth, brokered discovery and policy ([ux.md](protocols/ux.md#decisions)). The tree each app hosts is uitree's ([uitree.md](protocols/uitree.md)).
 - How should workspace/mount identity be represented across process namespaces and restarts? **Provisional:** explicit registry and launched workspace context; avoid pretending a global namespace exists.
-- Do we need native resource-source syntax from day one? **Provisional:** parse/import classic `.rsrc` first, add authoring tools later.
-- What are the default keyboard mappings on terminals without a Mac Command key? **Provisional:** configurable and preserve existing rio conventions.
+- Do we need native resource-source syntax from day one? **Provisional:** parse/import classic `.rsrc` first, add authoring tools later. (Both exist now: resfs reads `.rsrc`, AppleSingle and AppleDouble, and `rescomp` compiles a text source; [res.md](protocols/res.md).)
+- What are the default keyboard mappings on terminals without a Mac Command key? **Settled:** Command is the Super key by default, configurable, never Alt or Ctl ([devux.md](protocols/devux.md#decisions)).
 
 ## 12. Technical references
 

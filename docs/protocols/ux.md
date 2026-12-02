@@ -5,14 +5,16 @@ apps' trees), and `test/fakes/fakeapp` · **Fake:**
 [`test/fakes/fakeapp`](../../test/fakes/) · **Conventions:**
 [README.md](README.md)
 
-> **libux apps now serve uitree trees.** Since migration step 4
-> ([spike-uitree.md](../spike-uitree.md#libux-on-the-tree)), libux,
-> and so Desktop, Run Command and every other libux app, serves its
-> windows and controls as a uitree node tree (`win/NAME/...`), which uxd
-> takes as described under § Registration, uitree apps and § Rights,
-> uitree apps. The app tree this document describes (`windows/N/controls/...`)
-> is what fakeapp still serves and uxd still accepts; `/mnt/ux` itself
-> is unchanged.
+> **What this document covers now.** Every libux app (Desktop, Run
+> Command, the sample, the spike) and uxkit serves its windows and
+> controls as a **uitree** node tree (`win/NAME/...`), described in
+> [uitree.md](uitree.md). This document is still the reference for
+> **uxd**: `/mnt/ux`, registration, rights, grants and redaction, which
+> apply to both kinds of tree. Its § The app tree, § Events and the
+> control types describe the older ux.md tree
+> (`windows/N/controls/...`), which libux served until
+> progrium/9ux#25 and which only fakeapp serves now; uxd still accepts
+> it, and its own tests use it.
 
 Every 9/UX application serves its controls (windows, buttons, text
 fields, menus) as a 9P tree. The on-screen UI and a shell script see the
@@ -46,9 +48,10 @@ change what.
 
 ## The app tree
 
-This is what libux serves for one app, and what appears under
-`/mnt/ux/apps/<appid>/` through uxd. Paths in events are relative to
-this root.
+This is the ux.md app tree: what fakeapp serves (and libux did before
+uitree), and what appears under `/mnt/ux/apps/<appid>/` through uxd for
+such an app. A uitree app's tree is in [uitree.md](uitree.md). Paths in
+events are relative to this root.
 
 ```text
 version              r    ux 1.0 and features
@@ -283,20 +286,9 @@ A console whose parent is a scroll view fits the view's width, grows
 with its text and sets the view's `extent`, keeping the end in view
 while it's shown there, so the view's vertical bar is the console's.
 
-A console can be a terminal (libux's `uxconsvt`; Run Command's is).
-Its `term` file then says what it emulates, `xterm-256color`, and the
-escape sequences in what the app writes are acted on, not shown:
-colours and styles go with the text, carriage return, backspace, cursor
-motion and erasing edit lines in place, and the replies to queries
-(cursor position, device attributes, colours) are sent as if typed.
-`value` holds only the text. A full-screen program's alternate screen
-(`ESC [ ? 1049 h`) is a grid of the terminal's rows and columns in a
-fixed-width font, filling the view; while it's up, `screen` holds its
-rows as text, a line each, and `value` keeps the main screen's. In raw
-mode keys are sent as xterm sends them (the up arrow as `ESC [ A`), the
-mouse is reported when a program asks for it, and a paste is bracketed
-when it asks for that. `resize` (`rows= cols=`) says the terminal's
-size changed.
+libux's console, which can also be an xterm (Run Command's is), is
+served as a uitree `console` node: see
+[uitree.md](uitree.md#the-console-as-a-terminal).
 
 ### Menus
 
@@ -417,8 +409,8 @@ uxkit) registers the same way, with a
 `version` whose first line is `uitree 1.x`; uxd accepts both, and also
 uitree's own form of the command, `register NAME srv=PATH [id=APPID]`
 ([policy.md](https://github.com/progrium/scratch/blob/main/uitree/protocols/policy.md#registration)).
-Its tree under `apps/<appid>/` is uitree's (`win/NAME/...`), and its
-windows map by `winid` like any app's. uxd's `version` says
+Its tree under `apps/<appid>/` is uitree's (`win/NAME/...`,
+[uitree.md](uitree.md)), and its windows map by `winid` like any app's. uxd's `version` says
 `feature uitree`. Policy for these trees is below (§ Rights, uitree
 apps).
 
@@ -499,9 +491,10 @@ belongs to the apps.
 denied`, and its events reach the client with every attribute that
 carries content removed (`value`, `sel`, `item`, `items`) and
 `redacted=on` added. A control with `secret` (a password field) is
-stronger: libux never serves its value or its keystrokes to anyone,
-uxd included, so `value` always reads empty and its `value` events never
-carry a value. Its `value` events are still sent, with `redacted=on`,
+stronger: a ux.md app never serves its value or its keystrokes to
+anyone, uxd included, so `value` always reads empty and its `value`
+events never carry a value. (A uitree app does serve it to uxd, its only
+client, and uxd empties it for everyone; see below.) Its `value` events are still sent, with `redacted=on`,
 so watchers know it changed. Its `type`, `state`, `label` and `rect`
 stay visible.
 
@@ -575,13 +568,24 @@ the version of whichever it opened. Feature names in 1.0:
 
 ## Examples in rc
 
+With a libux app (a uitree tree, [uitree.md](uitree.md)):
+
 ```rc
 ls /mnt/ux/apps
-cat /mnt/ux/apps/sketch-1/windows/9/controls/name/value
-cat /mnt/ux/apps/sketch-1/windows/9/controls/save/events &
-echo activate >/mnt/ux/apps/sketch-1/windows/9/controls/save/ctl
-echo 'set ''hello, world''' >/mnt/ux/apps/sketch-1/windows/9/controls/name/ctl
-echo invoke close >/mnt/ux/apps/sketch-1/menus/file/ctl
+cat /mnt/ux/windows                 # winid to app
+a=/mnt/ux/apps/sample-1/win/main
+cat $a/name/value
+cat $a/save/events &
+echo click >$a/save/ctl
+echo 'set name ''value=hello, world''' >$a/ctl
+```
+
+With fakeapp (a ux.md tree; `fakeapp -r -w 7` registers as `fake-N`
+with one window, rio's 7):
+
+```rc
+cat /mnt/ux/apps/fake-1/windows/7/controls/name/value
+echo activate >/mnt/ux/apps/fake-1/windows/7/controls/ok/ctl
 ```
 
 From a less trusted namespace, with no token:
@@ -589,7 +593,7 @@ From a less trusted namespace, with no token:
 ```rc
 mount /srv/uxd.$user /n/ux
 cat /n/ux/rights                    # read
-echo activate >/n/ux/apps/sketch-1/windows/9/controls/save/ctl
+echo click >/n/ux/apps/sample-1/win/main/save/ctl
 # write error: permission denied
 ```
 

@@ -11,7 +11,7 @@
 //!  5. The libux sample app launches, and its File menu, clicked in
 //!     rio's menu bar, reaches it.
 //!  6. From rc, /mnt/ux/apps lists the apps, a text field's value reads
-//!     back, and writing `activate` to a button's ctl presses it.
+//!     back, and writing `click` to a button's ctl presses it.
 //!  7. acme and an ordinary rc window still behave as they do in stock rio.
 //!
 //! Build everything first (scripts/test.sh does).
