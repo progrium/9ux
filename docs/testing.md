@@ -120,6 +120,16 @@ first.
 Write results from inside windows to `$work/NAME.tmp` and `mv` them to
 `$work/NAME`, so the host never reads half a file.
 
+## Linux programs in Run Command
+
+`test/linux/linux_test.zig` runs Linux programs in Run Command through
+h9's window consoles (hyper9's design/linux-window-tty.md): `tty` and
+`stty`, ash's line editing, Backspace and ^C, busybox vi and top, vim,
+nano, less and htop, and a resize while htop runs. It needs an Alpine
+root at `.local/linux/alpine` with those programs, which
+`scripts/alpine.sh` makes (Linux x86\_64), and skips without one, as in
+CI. Its screenshots are left in `.local/test/artifacts/linux-*.png`.
+
 ## The stock rio regression suite
 
 `test/rio/` pins stock rio's behavior ([protocols/rio.md](protocols/rio.md))

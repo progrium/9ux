@@ -16,7 +16,7 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{});
     const io = b.graph.io;
 
-    const repo = b.pathFromRoot("../..");
+    const repo = b.pathJoin(&.{ b.root.root_dir.path orelse ".", b.root.sub_path, "../.." });
     const root_opt = b.option([]const u8, "root", "9front root tree (default $H9ROOT, else .local/hyper9/.local/9front/root)");
     const filters = b.option([]const []const u8, "filter", "Run only the tests whose names contain one of these") orelse &.{};
     const update_golden = b.option(bool, "update-golden", "Write the screen to golden PNGs instead of comparing") orelse false;

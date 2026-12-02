@@ -42,7 +42,8 @@ test "window -m attaches /mnt/wsys with a new spec, and the window gets winid, w
     try std.testing.expectEqual(id, try std.fmt.parseInt(u32, std.mem.trim(u8, winid, " "), 10));
     // winname names the window's image, window.ID.N.
     const winname = lines.next().?;
-    try std.testing.expect(std.mem.startsWith(u8, winname, try std.fmt.bufPrint(@constCast(&[_]u8{0} ** 32), "window.{d}.", .{id})));
+    var nb: [32]u8 = undefined;
+    try std.testing.expect(std.mem.startsWith(u8, winname, try std.fmt.bufPrint(&nb, "window.{d}.", .{id})));
     // window -x labels the window with the command's name.
     try std.testing.expectEqualStrings("rc", lines.next().?);
     // The window's own files are bound over /dev.
