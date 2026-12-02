@@ -19,7 +19,7 @@ makes the 9front root. See [development.md](development.md) for h9.
 | Layer | What runs | Where | Owned by |
 |---|---|---|---|
 | `build` | `mk` at the top: every component's mkfile | inside h9 | each component |
-| `host` | `make test` in each component with a host `Makefile` that has a `test:` target: portable parsers built with ASan and UBSan | host | each component |
+| `host` | `make test` in each component with a host `Makefile` that has a `test:` target: portable parsers built with ASan and UBSan (resfs's parser, libux's VT emulator) | host | each component |
 | `unit` | `mk test` in each component, and in each `test/*/` with a mkfile (such as `test/fakes`). 9front's mkone/mkmany/mklib run a component's `test/mkfile` for `mk test`; put unit tests and rc interface tests there | inside h9 | each component |
 | `system` | each executable `*/test/*_test.sh` and `test/*/*_test.sh`, from the repository root, after the build: tests that drive several h9 machines (a `--serve` server and a client, say) through `scripts/h9.sh`. Exit 0 passes | host, running h9 | each component |
 | `gui` | the Zig harness: every `test/*/*_test.zig` | h9 embedded, headless screen | S0 (`test/rio`), and anyone adding a directory |
@@ -31,6 +31,29 @@ target names and a component is in CI with no workflow changes.
 
 A component's tests must work on amd64 and arm64: use `$O` (or
 `$objtype`), not `6.` or `7.`, for binary names.
+
+Outside `scripts/test.sh`:
+
+- **uitree's conformance suite** against uxkit:
+  `UITREE=../scratch/uitree test/conformance/run.sh` (a checkout of
+  progrium/scratch beside this one; build first). It gives 27 passed,
+  0 failed and 1 skipped, the transfer layer. See
+  [protocols/uitree.md](protocols/uitree.md#testing-hooks).
+- **The web demo's browser tests**, `test/web/demo.mjs` and
+  `test/web/progrium.mjs`, run by the pages workflow after
+  `scripts/web.sh` ([development.md](development.md#the-web-demo)).
+
+## Testing a libux app through its tree
+
+Interface and GUI tests drive apps through their uitree tree
+([protocols/uitree.md](protocols/uitree.md)): run the app with
+`uxheadless=1` (no display) and `uxpublic=1` (post its tree in `/srv`),
+or with uxd, then read and write `win/NAME/...`.
+[libux/test/lib.rc](../libux/test/lib.rc) has the helpers the libux
+suites use (`same`, `want`, `fails`, `drain` for reading what's queued on
+an open `events` file in one read), and `debug/inject` chooses menu items and sends
+events as the window system would. Prefer `debug/windows` over guessing
+where a window is when a GUI test has to click.
 
 ## Writing GUI tests
 

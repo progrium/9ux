@@ -23,6 +23,13 @@ in 13 binaries, including the two end-to-end tests below).
 | 7 | A mounted remote 9P directory works as a Desktop volume with honest reporting | **Pass** | `desktop/test/remote_test.sh` (a second h9 with `--serve`: operations, refusals, and `gone` when it stops); `e2e-demo` opens such a volume from the desktop |
 | 8 | Unprivileged clients can't mutate another app's controls without authorization | **Pass** | `uxd/test` (policy, grants, redaction, restart keeps grants) |
 
+**Since this check**, libux moved to uitree's node tree
+([protocols/uitree.md](protocols/uitree.md), progrium/9ux#25), and the
+tests for criteria 4 and 8 moved with it: `libux/test` and the e2e demo
+read and drive `win/main/...` nodes, and `uxd/test/uitree.rc` checks
+uxd's rights, here-values and redaction on a uitree tree. #25 ran every
+layer of `scripts/test.sh` green; the table above hasn't been re-run as
+a whole since.
 ## The end-to-end demo
 
 [`test/e2e/demo_test.zig`](../test/e2e/demo_test.zig) is design §10's
@@ -41,9 +48,9 @@ first end-to-end demo as one headless run, in rio's 9/UX mode:
 5. The libux sample launches and registers with uxd; the bar follows it,
    and a click on File, New in the bar reaches it.
 6. From rc: `ls /mnt/ux/apps` lists Desktop and the sample; a text
-   field's value is set and read back; `echo activate` to the Save
-   button's `ctl` presses it, and a second reader of the button's
-   `events` sees the press.
+   field's value is set and read back (`set name 'value=from rc'` on
+   `win/main/ctl`); `echo click` to the Save button's `ctl` presses it,
+   and a second reader of the button's `events` sees the press.
 7. An ordinary rc window is still moved with `wctl` and typed into.
 
 [`test/e2e/drag_test.zig`](../test/e2e/drag_test.zig) does drag and

@@ -6,6 +6,27 @@ into concrete work, with an exit check for each phase and the
 to where they're met. The environment is h9, described in
 [development.md](development.md).
 
+## Status
+
+Phases 0 to 4 are done, and all eight acceptance criteria pass headless
+([release.md](release.md)); the `v0.1` tag waits on the hand checks
+listed there. Work since then has gone past this plan:
+
+- **The app tree is uitree's.** Phase 2 built libux's tree as
+  [ux.md](protocols/ux.md) describes it; libux, Desktop and every other
+  app now serve uitree's node tree instead
+  ([uitree.md](protocols/uitree.md), progrium/9ux#25), with flexbox
+  layout, `svg`, `styled-text` and uitree's other controls, and uxkit
+  for apps written in rc. uxd serves both kinds.
+- **Run Command**, an rc window after A/UX's CommandShell, whose console
+  is an xterm (#24, #29).
+- **Light and dark themes**, switched at run time (#26, #27).
+- **A live web demo** on h9's browser host (`site/`, `web/`), and
+  `scripts/run.sh` to run the same session in a host window (#28).
+
+The phases below are kept as they were planned, so the work can be read
+against them.
+
 Principles that hold across phases:
 
 - **Never break stock rio.** Every rio change is additive, and the
@@ -84,7 +105,8 @@ Work:
 
 1. `docs/protocols/ux.md`: the control tree, `ctl` command syntax, event
    message format (sequence numbers, `lost`/`resync`), versioning, and the
-   permission model. Settle design open question 2 here (recommended:
+   permission model. (The control tree has since become uitree's:
+   [uitree.md](protocols/uitree.md).) Settle design open question 2 here (recommended:
    app-owned truth, `uxd` for discovery and policy).
 2. libux core: app lifecycle on libthread, a UI proc that serializes all
    state changes, a 9P server proc that never blocks the UI proc, and

@@ -1,5 +1,12 @@
 # 9/UX work plan for parallel threads
 
+> **Status.** Every stream here is done (S11's hand checks are in
+> [release.md](release.md)). This file is kept as the record of how the
+> first build-out was split. Two things have changed since: work now
+> lands on `main` through pull requests rather than straight on `dev`,
+> and the per-app tree S1 wrote as `ux.md` is now uitree's
+> ([protocols/uitree.md](protocols/uitree.md)).
+
 [plan.md](plan.md) says *what* each phase delivers. This document cuts the
 same work into **workstreams** that separate threads (people or agents)
 can run at the same time, and says what each one owns, needs, and hands

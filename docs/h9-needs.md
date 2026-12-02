@@ -96,6 +96,24 @@ the end.
 - **h9 would need:** an `Rerror` to a mount's attach to fail the mount
   with that error, as on 9front.
 
+## Linux programs get no terminal in a 9front window
+
+- **Found by:** Run Command's xterm work (progrium/9ux#29), at H9_REV
+  178dcfb, and hyper9's own runs of Alpine under 9/UX.
+- **What happens:** a Linux program whose stdin or stdout is a window's
+  `/dev/cons` (rio's, vt's, Run Command's) gets `ENOTTY` from every
+  terminal ioctl. Colours and line editing work, since Run Command's
+  console is an xterm, but vim, less and htop can't put the window in
+  raw mode or read its size.
+- **Workaround:** none in this repo. Run Command already publishes what
+  a fix needs: `TERM=xterm-256color`, and `LINES`, `COLS` and `WINCH`
+  kept current with `winchon` interrupts, as vt(1) does.
+- **h9 has it now, after the pin.** hyper9's `linux-window-tty`
+  (progrium/hyper9#397, `design/linux-window-tty.md`) connects a `#τ`
+  pty to the window on a Linux program's first terminal call and reads
+  exactly those variables. It landed after `H9_REV`, so 9/UX gets it
+  when the pin is bumped past it. Move this entry to Resolved then.
+
 ## Resolved
 
 Fixed in h9 by [progrium/hyper9#153](https://github.com/progrium/hyper9/pull/153),
