@@ -120,7 +120,13 @@ the end.
   bridge has a read of the window in flight). **Workaround:** the test
   waits a second before typing. **h9 would need:** the flushed read's
   bytes put back in front, as the proposal's "The bridge's loops" says.
-- **Smaller things.** htop shows CPU% as N/A, and the bridge's three
+- **No LANG.** Neither h9 nor Run Command sets `LANG`, and btop refuses
+  to start without a UTF-8 locale. **Workaround:** `LANG=C.UTF-8`.
+  **h9 would need:** `LANG=C.UTF-8` as a default for Linux programs, as
+  it has PATH and HOME (9front is UTF-8 throughout).
+- **Smaller things.** htop shows CPU% as N/A and btop's CPU graph stays
+  empty, there's no `/sys/class/net` or `/proc/net/dev` (btop's net
+  box shows nothing), and the bridge's three
   kernel processes appear in `ps` and htop as Linux processes named
   `wtty`.
 

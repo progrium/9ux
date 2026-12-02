@@ -220,3 +220,59 @@ test "linux: programs that want a terminal, in Run Command" {
     try waitIn(s, "value", "^rc again$");
     try shot(s, "linux-09-back-to-rc");
 }
+
+test "linux: btop and Claude Code in Run Command" {
+    // scripts/alpine.sh installs both; an older root has neither.
+    std.Io.Dir.cwd().access(std.testing.io, ".local/linux/alpine/usr/local/bin/claude", .{}) catch return error.SkipZigTest;
+    std.Io.Dir.cwd().access(std.testing.io, ".local/linux/alpine/usr/bin/btop", .{}) catch return error.SkipZigTest;
+    var s = try harness.Session.start(.{
+        .name = "linux-tui",
+        .rio_args = &.{"-u"},
+        .linux_root = ".local/linux/alpine",
+        .timeout_s = 900,
+    });
+    defer s.stop();
+    const win = rect(24, 30, 1000, 740);
+    try s.openWindow(win, start);
+    gpa.free(try s.waitWindows(1));
+    try s.waitRc("test -e /srv/ux.$user.runcmd", 15_000);
+    _ = try s.rc("mkdir -p /tmp/rc && mount /srv/ux.$user.runcmd /tmp/rc");
+    try waitIn(s, "value", "^% ");
+    s.click(pt(500, 400), .left);
+    harness.sleepMs(200);
+    try s.typeText("LANG=C.UTF-8 HOME=/tmp PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin '#L/bin/busybox' sh\n");
+    try waitIn(s, "value", " # *$");
+
+    // btop
+    try s.typeText("btop\n");
+    harness.sleepMs(6000);
+    try shot(s, "linux-10-btop");
+    try s.typeText("q");
+    harness.sleepMs(1500);
+    try s.typeText("echo btop status $?\n");
+    try waitIn(s, "value", "^btop status");
+
+    // Claude Code, with no account: its first-run screens
+    // (behind a TLS-intercepting proxy, put its CA at /etc/ssl/extra-ca.crt in the root)
+    try s.typeText("[ -f /etc/ssl/extra-ca.crt ] && export NODE_EXTRA_CA_CERTS=/etc/ssl/extra-ca.crt; cd /tmp && claude\n");
+    harness.sleepMs(15000);
+    try shot(s, "linux-11-claude");
+    try s.key('\n');
+    harness.sleepMs(5000);
+    try shot(s, "linux-12-claude-next");
+    try s.key(Key.down);
+    harness.sleepMs(1500);
+    try shot(s, "linux-12b-claude-down");
+    try s.key(Key.up);
+    harness.sleepMs(1000);
+    try s.key('\n');
+    harness.sleepMs(5000);
+    try shot(s, "linux-12c-claude-next");
+    try ctl(s, 'c');
+    harness.sleepMs(500);
+    try ctl(s, 'c');
+    harness.sleepMs(1500);
+    try s.typeText("echo claude status $?\n");
+    try waitIn(s, "value", "^claude status");
+    try shot(s, "linux-13-after-claude");
+}
