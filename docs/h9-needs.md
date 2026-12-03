@@ -130,6 +130,48 @@ the end.
   kernel processes appear in `ps` and htop as Linux processes named
   `wtty`.
 
+## A directory gets a new device when the overlay copies it up
+
+- **Found by:** the Glenda page ("the home drive goes offline"), at
+  H9_REV e523e2b, on the browser host and natively with
+  `--write=ephemeral`.
+- **What happens:** a directory from a read-only tree (the page's
+  archives, or a host directory under `--write=ephemeral`) stats as
+  type `U` (dev 2 or 3) until something in it is written. From then on
+  it stats as type `O`, h9's overlay, with another dev:
+
+  ```
+  % ls -ld /usr/glenda; echo x >/usr/glenda/t; ls -ld /usr/glenda
+  d-rwxr-xr-x U 2 root root 4096 Dec  3 06:55 /usr/glenda
+  d-rwxr-xr-x O 3 root root 0 Dec  3 06:55 /usr/glenda
+  ```
+
+  Desktop remembers a volume's type and dev so it can tell when its
+  mount is replaced, so the first file written in the home folder
+  (by Glenda, the To Do app, or an editor) put the home volume offline
+  for good.
+- **Workaround:** web/boot.rc writes and removes a file in `$home`
+  before Desktop starts, so Desktop learns the overlay's identity.
+- **h9 would need:** a directory to keep its type and dev (and ideally
+  its qid path) when the overlay copies it up, as a 9front bind does.
+
+## A Linux program's fourth exec fails on the browser host
+
+- **Found by:** the Glenda page, at H9_WEB_REV e523e2b and at 49a6945
+  (before hyper9#413), so it isn't new with this pin.
+- **What happens:** Glenda (Go, linux/386) runs her rc tool through Go's
+  `os/exec`. On the page, the first three commands run and every one
+  after fails at once with `fork/exec /9/bin/rc: exec format error`
+  (`fork/exec /9/bin/glenda` with the old `execRC` workaround), until
+  the page reloads. Natively (sud engine) she ran five in a row, so it
+  looks like the browser host's executor (h86), not the exec itself.
+  h9 reports `exec header invalid` for any error reading the program
+  other than not-found and out-of-memory (`execError` in machine.zig),
+  so the real error is hidden.
+- **Workaround:** none; reloading the page gives three more.
+- **h9 would need:** to be looked at; repro: glenda.html with the mock
+  API, four `mock-run: echo hi` requests.
+
 ## Desktop volumes sometimes come up offline
 
 - **Found by:** the Glenda page, at H9_WEB_REV d61daaf, browser host.
@@ -139,7 +181,9 @@ the end.
   loading at once. It didn't happen again, with the same build.
 - **Workaround:** none; reloading the page fixes it.
 - **h9 would need:** to be looked at once it can be reproduced; it may
-  be the same as "A GUI session once failed to start under load".
+  be the same as "A GUI session once failed to start under load". A
+  volume that went offline after a write, rather than at the start, was
+  "A directory gets a new device when the overlay copies it up".
 
 ## Resolved
 
