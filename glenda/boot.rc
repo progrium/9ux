@@ -1,0 +1,25 @@
+#!/bin/rc
+# The Glenda demo: 9/UX's web session (web/boot.rc) with Glenda, the
+# coding agent, in a Run Command window. glenda.html on the website asks
+# h9 to run this; scripts/glenda.sh runs it on a host.
+#
+#	rc /9ux/glenda/boot.rc [-d] [-s]
+#
+# The flags are boot.rc's. What it adds to the web session:
+#
+#  - the home folder is glenda/home: a README and the To Do app;
+#  - Applications has Glenda and To Do besides web/apps' programs;
+#  - glenda, the program, is on the path, from /9ux/glenda/bin;
+#  - start.rc opens Glenda's window once the desktop is up.
+#
+# glenda is a Linux program, so h9 needs a Linux root on #L: the page's
+# linux.h9a, or the one scripts/glenda.sh gives it. Her documents are
+# the tree's own: /9ux/docs and /9ux/glenda/doc.
+if(~ $#user 0)
+	user=glenda
+apps=/tmp/glenda/apps
+mkdir -p $apps
+bind -c /9ux/glenda/apps $apps
+bind -a /9ux/web/apps $apps
+bind -a /9ux/glenda/bin /bin
+exec rc /9ux/web/boot.rc $* -h /9ux/glenda/home -a $apps -x /9ux/glenda/start.rc

@@ -1,0 +1,5 @@
+#!/bin/rc
+# Glenda, the coding agent, in a Run Command window: when she's done
+# (/quit), the window stays as an rc shell.
+cd $home
+exec runcmd rc -c 'glenda; exec rc -i'

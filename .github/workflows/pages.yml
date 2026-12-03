@@ -2,8 +2,9 @@
 # from docs/images/, the design mockups from assets/mockups/, and the
 # live demo in demo/: 9/UX built from this commit for 386 and run in the
 # page by h9's browser host (scripts/web.sh, site/demo/), and
-# progrium.html, the demo with a GitHub repository on the desktop. Their
-# browser tests (test/web/demo.mjs, test/web/progrium.mjs) gate the deploy.
+# progrium.html, the demo with a GitHub repository on the desktop, and
+# glenda.html, the demo with Glenda, the coding agent (glenda/). Their
+# browser tests (test/web/*.mjs) gate the deploy.
 #
 # Runs when the page, the demo, or anything the demo builds from
 # changes on main, or by hand.
@@ -14,7 +15,6 @@ on:
     branches: [main]
     paths:
       - site/**
-      - docs/images/**
       - assets/**
       - web/**
       - rio/**
@@ -25,6 +25,10 @@ on:
       - clipd/**
       - desktop/**
       - apps/**
+      - uxkit/**
+      - test/uxkit/**
+      - glenda/**
+      - docs/**
       - mkfile
       - scripts/web.sh
       - scripts/h9.sh
@@ -81,6 +85,12 @@ jobs:
         with:
           node-version: 24
 
+      # Glenda, built for linux/386 into the demo's glenda.h9a.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: glenda/go.mod
+          cache-dependency-path: glenda/go.sum
+
       - name: Set up h9 and the root
         timeout-minutes: 25
         run: scripts/h9.sh --setup
@@ -94,6 +104,7 @@ jobs:
           npx playwright install --with-deps chromium
           node test/web/demo.mjs .local/web/demo .local/web/demo-test.png
           node test/web/progrium.mjs .local/web/demo .local/web/progrium-test.png
+          node test/web/glenda.mjs .local/web/demo .local/web/glenda-test.png
 
       - name: Upload the demo's screenshot
         if: always()

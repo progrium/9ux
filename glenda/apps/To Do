@@ -1,0 +1,5 @@
+#!/bin/rc
+# The To Do app (/usr/glenda/todo/todo.rc), an app written in rc: uxkit
+# serves its tree and draws it in the window Desktop opens for it.
+cd $home/todo
+exec uxkit -d rc todo.rc

@@ -1,0 +1,126 @@
+#!/bin/rc
+# To Do: a 9/UX app written only in rc. uxkit serves its window as a
+# uitree tree at $ui; this script builds the window by writing lines to
+# $ui/ctl and its nodes' files, then answers the events it reads back
+# from $ui/events. libux draws the tree (uxkit -d) and turns clicks and
+# keys into those events.
+#
+#	uxkit -d rc todo.rc        # in a window: window -m uxkit -d rc todo.rc
+#
+# The list is kept in todo.txt beside this script, one item a line,
+# "[ ] text" or "[x] text", so it outlasts the app (not the page).
+# While it runs, the same tree is at /mnt/ux/apps/todo-N, through uxd.
+rfork e
+dir=`{basename -d $0}
+if(~ $dir .)
+	dir=`{pwd}
+list=$dir/todo.txt
+r=$ui/win/main
+
+# The window, and everything in it. Each `new TYPE PATH props : style`
+# line makes a node; style words lay it out with flexbox.
+echo window main 'title=''To Do''' 'size=360,420' >$ui/ctl
+echo 'set . : v-flex size-full p=10 gap=8 bg=background
+new text title text=''Things to do'' : text-lg font-bold
+new div add : h-flex items-center gap=6
+new input add/what tag=what placeholder=''Something to do'' : flex-1
+new button add/go tag=add label=Add
+new div items : v-flex flex-1 gap=4
+new div foot : h-flex items-center gap=6
+new text foot/left text=''Nothing to do'' : flex-1
+new button foot/clear tag=clear label=''Clear done''' >$r/ctl
+
+# Items are checkboxes at items/nN; n is the last N used.
+n=0
+items=$r/items
+
+# quote: the words given, as one uitree token's value, with each ' doubled
+fn quote {
+	echo $* | sed 's/''/''''/g'
+}
+
+# additem done text...: a checkbox for an item
+fn additem {
+	n=`{echo $n + 1 | hoc}
+	text=`{quote $*(2-)}
+	echo 'new checkbox items/n'^$n 'tag=done' 'label='''^$"text^'''' 'value='^$1 >$r/ctl
+}
+
+# count: how many are left, in the footer
+fn count {
+	left=0
+	for(v in `{cat $items/n[0-9]*/value >[2]/dev/null})
+		if(~ $v off)
+			left=`{echo $left + 1 | hoc}
+	switch($left){
+	case 0
+		echo Nothing to do >$r/foot/left/text
+	case 1
+		echo 1 thing left >$r/foot/left/text
+	case *
+		echo $left things left >$r/foot/left/text
+	}
+}
+
+# save: the list into todo.txt, in the order shown
+fn save {
+	{
+		for(i in `{cat $items/order})
+			if(test -e $items/$i/value){
+				if(~ `{cat $items/$i/value} on)
+					echo -n '[x] '
+				if not
+					echo -n '[ ] '
+				cat $items/$i/label
+			}
+	} >$list
+}
+
+# add: the text field's words as a new item
+fn add {
+	what=`{cat $r/add/what/value}
+	if(! ~ $#what 0){
+		additem off $what
+		echo -n >$r/add/what/value
+		count
+		save
+	}
+}
+
+# The saved list, if there is one.
+if(test -s $list){
+	cat $list | while(l=`{read}){
+		if(~ $l(1) '[x]')
+			additem on $l(2-)
+		if not if(~ $l(1) '[' && ~ $l(2) ']')
+			additem off $l(3-)
+	}
+	count
+}
+
+# The event loop. Each line is `EVENT TAG PATH attrs... seq=N`, read
+# whole through cat (rc's read on an events file would split messages).
+cat $ui/events | while(l=`{read}){
+	switch($l(1)){
+	case submit
+		# Return in the text field
+		add
+	case click
+		switch($l(2)){
+		case add
+			add
+		case clear
+			for(i in `{cat $items/order})
+				if(~ `{cat $items/$i/value} on)
+					echo delete items/$i >$r/ctl
+			count
+			save
+		}
+	case change
+		# a checkbox ticked or unticked
+		if(~ $l(2) done){
+			count
+			save
+		}
+	}
+}

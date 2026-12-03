@@ -135,8 +135,30 @@ scripts/web.sh                 # build it into .local/web/demo
 `H9_WEB_REV` (a different pin from `H9_REV`), builds 9/UX for 386, and
 packs the root archive the page loads. The pages workflow
 (`.github/workflows/pages.yml`) builds it, runs the browser tests
-`test/web/demo.mjs` and `test/web/progrium.mjs`, and deploys only if
-they pass.
+`test/web/demo.mjs`, `test/web/progrium.mjs` and `test/web/glenda.mjs`,
+and deploys only if they pass.
+
+`site/glenda.html` (not linked from the site) is the demo with Glenda,
+a coding agent (`glenda/`, a Go port of pi built for linux/386), in a
+Run Command window. It loads `glenda.h9a` (Glenda, her documents and
+her home) and `linux.h9a` (a minimal Linux root on `#L`) beside the
+root archive, and its model requests go through `site/demo/net9p.js`
+to the glenda-api Worker (`glenda/worker/`; `?api=URL` picks another).
+Glenda's shell is rc: her tool runs 9front's rc, and her system prompt
+(`glenda/prompt.md`) points her at `/9ux/glenda/doc/` (rc for bash
+users, writing apps in rc) and `/9ux/docs/`.
+
+```sh
+scripts/glenda.sh --mock          # the same session on the native h9, with the mock model
+scripts/glenda.sh --mock --cli    # glenda alone in this terminal, no desktop
+```
+
+[`scripts/glenda.sh`](../scripts/glenda.sh) builds glenda for the host
+and runs `glenda/boot.rc` with the checkout at `/9ux`, so changes to
+the prompt and documents show on the next run. Its header lists the
+ways to give it a real model. `test/web/glenda.mjs` drives the page
+with `glenda/worker/mock-server.mjs`, the Worker's API with canned
+replies.
 
 ## What still needs a real 9front
 
