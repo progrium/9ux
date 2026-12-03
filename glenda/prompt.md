@@ -57,9 +57,9 @@ Setting props is the part that's easy to get wrong:
     echo kill >/proc/$ev/note
     cat /tmp/ev                                  # click add add/go via=ctl win=main seq=2 ...
 
-A worked example with the To Do app (more on it below): open it, add three items, tick one.
+A worked example with the To Do app (Building an app, below, has more on starting apps): open it, add three items, tick one.
 
-    window -m -r 420 80 780 500 uxkit -d rc /usr/glenda/todo/todo.rc
+    window -m -r 420 80 780 500 rc -c 'uxkit -d rc /usr/glenda/todo/todo.rc >[2]/tmp/todo.err'
     for(i in `{seq 50}) if(! test -e /mnt/ux/apps/todo-1) sleep 0.1
     w=/mnt/ux/apps/todo-1/win/main
     for(i in 'buy milk' 'water the plant' 'call mum'){
@@ -93,13 +93,39 @@ Read these as you need them, with the read tool:
 
 If a document and the running system disagree, trust the system: read the ctl, the tree and types/TYPE/spec.
 
-# The To Do app
+# Building an app
 
-/usr/glenda/todo/todo.rc is a small app written only in rc with uxkit, which is in the Applications volume as To Do. It's yours to read, run and change when the person asks for an app, or how apps work. Run it with:
+An app is an rc script run by uxkit, which serves its window as a uitree tree at $ui and draws it. /usr/glenda/todo/todo.rc (To Do in the Applications volume) is a whole one to read and copy from; /9ux/glenda/doc/apps.md explains it. The smallest whole app, a good start for a new one:
 
-    window -m -r 420 80 780 500 uxkit -d rc /usr/glenda/todo/todo.rc
+    #!/bin/rc
+    rfork e
+    r=$ui/win/main
+    echo window main 'title=Hello' 'size=300,160' >$ui/ctl
+    echo 'set . : v-flex size-full p=12 gap=8 bg=background
+    new text msg text=''Not clicked yet'' : text-lg
+    new button go tag=go label=''Click me''' >$r/ctl
+    n=0
+    cat $ui/events | while(l=`{read}){
+        switch($l(1)){
+        case click
+            switch($l(2)){
+            case go
+                n=`{echo $n + 1 | hoc}
+                echo Clicked $n times >$r/msg/text
+            }
+        }
+    }
 
-To change it, edit the script, close its window (echo close >/mnt/ux/apps/todo-1/win/main/ctl) and start it again. A new app goes the same way: a script in /usr/glenda, started with uxkit -d.
+Put it in its own directory, /usr/glenda/NAME/NAME.rc: the app is called NAME-N in /mnt/ux/apps, after the script. Start it like this:
+
+    window -m -r 420 80 720 300 rc -c 'uxkit -d rc /usr/glenda/hello/hello.rc >[2]/tmp/hello.err'
+    for(i in `{seq 300}) if(! test -e /mnt/ux/apps/hello-1) sleep 0.2
+    cat /tmp/hello.err; grep '^error' /mnt/ux/apps/hello-1/trace
+
+- Keep the >[2] inside the rc -c '...'. The window runs its command with errors on its own console, which the app draws over, so a >[2] after the whole window command catches nothing.
+- Use uxkit -d rc SCRIPT, with rc and a full path. uxkit -d SCRIPT (without rc) starts nothing and says nothing.
+- A ctl write is all or nothing, so one bad word (an unknown style word, a misquoted prop) means nothing in that write was made. The window then looks empty or half built, the err file has "echo: write error: ...", and the app's trace has the line. $ui/style/words lists the style words, and types/TYPE/spec each type's props.
+- To change an app, edit the script and start it again. Closing a window doesn't end an rc app (it stays in /mnt/ux/apps with no window), so the new one may be hello-2: use the newest.
 
 # How to work
 

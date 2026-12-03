@@ -17,19 +17,28 @@ events are in its spec, `/mnt/ux/apps/APPID/types/TYPE/spec`.
 
 ## Running one
 
-    window -m -r 300 80 700 520 uxkit -d rc /usr/glenda/todo/todo.rc
+    window -m -r 300 80 700 520 rc -c 'uxkit -d rc /usr/glenda/todo/todo.rc >[2]/tmp/todo.err'
 
 `window -m` gives it a new window in this namespace (plain `window`
 hangs when run from Run Command), and `-r x0 y0 x1 y1` places it.
 uxkit names the app after the script: `todo.rc` is `todo-1` in
 `/mnt/ux/apps`. To change an app, edit the script, close the app's
 window (`echo close >/mnt/ux/apps/todo-1/win/main/ctl`, or `quit` on
-the app's own ctl) and start it again.
+the app's own ctl) and start it again. Closing the window doesn't end
+the script, which is still reading events, so the old app stays in
+`/mnt/ux/apps` with no window and the new one is `todo-2`.
 
 When something goes wrong, the app's `trace` file lists the last ctl
 lines and what each did, and a failing write's error names the line.
-uxkit's own errors go to the window's standard error, so start it with
-`>[2]/tmp/todo.err` to keep them.
+The script's and uxkit's errors go to the new window's console, which
+the app draws over, so the command above keeps them in
+`/tmp/todo.err`. The `>[2]` has to be inside the `rc -c '...'`: after
+the whole `window` command it applies to `window`, which only starts the
+window, and catches nothing. `uxkit -d rc SCRIPT` needs the `rc`;
+`uxkit -d SCRIPT` starts nothing and says nothing. A ctl write that
+fails (an unknown style word, say) makes nothing from that write, so
+the window comes up empty or half built: look for `echo: write error`
+in the err file, or `grep '^error' /mnt/ux/apps/todo-1/trace`.
 
 ## The window
 
