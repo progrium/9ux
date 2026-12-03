@@ -1,4 +1,4 @@
-//! Drag and drop end to end (workplan S9's "done when"): Desktop's files
+//! Drag and drop end to end: Desktop's files
 //! dragged between its own folder windows (a move within a volume, a
 //! copy onto another volume), and onto another app, the libux sample,
 //! whose Notes field takes a dropped file's contents through rio's

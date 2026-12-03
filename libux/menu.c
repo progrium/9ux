@@ -59,22 +59,6 @@ itemattrs(Item *it)
 	return fmtstrflush(&f);
 }
 
-char*
-_menuitems(Uxmenu *m)
-{
-	Fmt f;
-	char *a;
-	int i;
-
-	fmtstrinit(&f);
-	for(i = 0; i < m->nitem; i++){
-		a = itemattrs(&m->item[i]);
-		fmtprint(&f, "item %s%s\n", m->item[i].action, a);
-		free(a);
-	}
-	return fmtstrflush(&f);
-}
-
 static void
 barmenu(Uxmenu *m)
 {

@@ -72,4 +72,3 @@ read-modify-write with `ifgen`), the single-writer lock, restart
 persistence, and recovery from an interrupted replace.
 
 Design: [§6 Metadata](../docs/design.md#6-metadata-ndb--uxmeta).
-Plan: [Phase 3](../docs/plan.md#phase-3-desktop-mvp).

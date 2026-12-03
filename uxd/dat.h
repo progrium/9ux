@@ -177,7 +177,6 @@ struct App {
 	int	*win;
 	int	nwin;
 	Help	*help;
-	int	uitree;	/* its tree is uitree's (policy.md), not ux.md's */
 };
 
 /* per-fid state */
@@ -194,7 +193,6 @@ struct Fx {
 	char	*path;		/* below the app's root; "" at the root */
 	int	depth;
 	int	isevents;
-	int	redact;		/* events: strip sensitive values */
 	int	blank;		/* a uitree secret value: reads are empty */
 	char	*pend;		/* redacted events not yet read */
 	long	npend;

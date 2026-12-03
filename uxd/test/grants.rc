@@ -9,7 +9,7 @@ startuxd
 startapp 6
 waitfor /mnt/ux/apps/fake-1
 u=/mnt/ux
-c=$u/apps/fake-1/windows/6/controls
+m=$u/apps/fake-1/win/main
 p=$out/gmnt
 mkdir -p $p
 
@@ -37,18 +37,18 @@ same $p/rights 'read activate
 ls $p >$out/l
 dontwant grants $out/l
 {
-	echo activate >$p/apps/fake-1/windows/6/controls/ok/ctl
+	echo click >$p/apps/fake-1/win/main/ok/ctl
+	sleep 0.3
 	drain 4 $out/e
-} <[4]$c/ok/events
-want 'activate ctl=windows/6/controls/ok via=ctl$' $out/e
-echo focus >$p/apps/fake-1/windows/6/controls/name/ctl
-fails 'permission denied' echo set x >$p/apps/fake-1/windows/6/controls/name/ctl
+} <[4]$m/ok/events
+want '^click ok ok via=ctl win=main seq=[0-9]+$' $out/e
+fails 'permission denied' echo set name 'value=x' >$p/apps/fake-1/win/main/ctl
 
 test=revoke
 echo revoke $token >$u/grants/ctl
 same $p/rights 'read
 '
-fails 'permission denied' echo activate >$p/apps/fake-1/windows/6/controls/ok/ctl
+fails 'permission denied' echo click >$p/apps/fake-1/win/main/ok/ctl
 dontwant $token $u/grants/list
 dontwant $token $grants
 unmount $p
@@ -57,7 +57,7 @@ fails 'permission denied' mount /srv/uxd.$user $p $token
 test=app-scope
 mint grant 'rights=activate,edit' 'app=other-*'
 mount /srv/uxd.$user $p $token
-fails 'permission denied' echo activate >$p/apps/fake-1/windows/6/controls/ok/ctl
+fails 'permission denied' echo click >$p/apps/fake-1/win/main/ok/ctl
 unmount $p
 
 test=bad-grants

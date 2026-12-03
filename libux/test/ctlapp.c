@@ -1,7 +1,7 @@
 /*
  * ctlapp: a libux app for test/controls.rc, with the controls the
  * sample doesn't have: a file chooser, a list with columns, and the
- * spike's laid out by style words (select, radios, slider, switch,
+ * the ones laid out by style words (select, radios, slider, switch,
  * tabs, svg, styled-text, divs). It writes what its handlers get to $ctlout/NAME.
  */
 #include <u.h>
@@ -96,7 +96,7 @@ threadmain(int, char**)
 	uxsetcolumns(c, cols, widths, nelem(cols));
 	uxsetitems(c, people, nelem(people));
 	uxhandler(c, listev, nil);
-	w2 = uxwindow("window", "Spike", Rect(0, 0, 400, 300));
+	w2 = uxwindow("window", "Styled", Rect(0, 0, 400, 300));
 	uxwinstyle(w2, "v-flex p=12 gap=8");
 	box = uxdiv(w2, "box");
 	uxstyle(box, "h-flex gap=6");

@@ -159,8 +159,8 @@ note below for what was built):
 
 The tree is illustrative, not a finalized wire specification. Paths use stable application-scoped control IDs (not labels or screen coordinates). Dynamic controls can appear and disappear. Window IDs correlate to rio's existing `winid`.
 
-> **As built.** libux first served this shape (`windows/N/controls/ID`,
-> [ux.md](protocols/ux.md)), then moved to uitree's node tree
+> **As built.** libux first served this shape (`windows/N/controls/ID`),
+> then moved to uitree's node tree
 > ([uitree.md](protocols/uitree.md)): windows are named (`win/main`,
 > `win/folder-1`), controls nest as directories, and every node has
 > `type`, `style`, `bounds`, `ctl`, `events`, `tree` and a file per

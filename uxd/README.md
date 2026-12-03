@@ -12,7 +12,6 @@ application's own 9P server keep working if `uxd` restarts.
 Design: [§5](../docs/design.md#5-toolbox-libux-native-9p-visible-ui),
 [§8](../docs/design.md#8-services-and-interfaces),
 [§9](../docs/design.md#9-security-and-reliability).
-Plan: [Phase 2](../docs/plan.md#phase-2-9p-toolbox).
 
 ## Running
 
@@ -29,10 +28,9 @@ entries go away when uxd exits; apps notice and register again when it
 comes back. `-D` traces 9P.
 
 The protocol is [ux.md](../docs/protocols/ux.md); uxd implements its
-`/mnt/ux` tree, registration, rights and grants. It takes uitree apps
-too (uxkit's trees, `version` `uitree 1.x`): they sit beside ux.md apps
-under `/mnt/ux/apps`, with the same rights applied to their `win/...`
-paths and event lines (ux.md, Rights, uitree apps).
+`/mnt/ux` tree, registration, rights and grants. Every app's tree is
+uitree's ([uitree.md](../docs/protocols/uitree.md), `version`
+`uitree 1.x`); uxd refuses any other.
 
 ## How it works
 
@@ -48,14 +46,14 @@ paths and event lines (ux.md, Rights, uitree apps).
   uxd's state (so no locks), and each app connection has its own reader
   and writer procs. A client that stops reading, or an app that stops
   answering, holds up only the requests waiting on it.
-- **Policy at the boundary.** Reads are open to every attach, except the
-  `value`, `items` and `selection` of controls whose `state` says
-  `sensitive`, and `value=`, `sel=`, `item=` and `items=` in their
-  events, which are replaced with `redacted=on`. `ctl` writes are checked line by line against the
-  control's own `ctl` help (cached per file, re-read once for an
-  unlisted verb; a `-` class counts as unlisted); `value` writes need `edit`; other writes, creates and
-  removes are refused. The session service skips these checks and lets
-  the app decide.
+- **Policy at the boundary.** Reads are open to every attach, except
+  the values of nodes flagged `sensitive` (and their values in events,
+  replaced with `redacted=on`); a `secret` node's values read empty
+  for everyone. `ctl` writes are checked line by line against that
+  `ctl`'s own help (cached per file, re-read once for an unlisted verb;
+  a `-` class counts as unlisted), and `author` verbs are refused even
+  to the session, so a tree's shape stays its app's own. `value` writes
+  need `edit`; other writes, creates and removes are refused.
 - **Lifetimes.** A registration lives as long as the app's `register`
   fid and its 9P connection; when either ends, its windows are unmapped
   and `unregister` is posted.
@@ -77,9 +75,9 @@ paths and event lines (ux.md, Rights, uitree apps).
 h9 --rc 'cd uxd && mk test'
 ```
 
-rc tests in `test/` against [`fakeapp`](../test/fakes/): the tree and
-pass-through (`tree.rc`), rights and redaction (`policy.rc`), grants
-(`grants.rc`), registration by hand (`register.rc`), stalled readers and
-apps and flushes (`stall.rc`), restarts of uxd and of apps
-(`restart.rc`), and a uitree app from uxkit beside fakeapp
-(`uitree.rc`; build uxkit first).
+rc tests in `test/`, against uxkit hosting [`test/app.rc`](test/app.rc)
+headless (and, for registering by hand, directories shaped like a
+uitree tree, served by srvfs): the tree and pass-through (`tree.rc`),
+rights, secrets and redaction (`policy.rc`), grants (`grants.rc`),
+registration by hand (`register.rc`), stalled readers and apps and
+flushes (`stall.rc`), and restarts of uxd and of apps (`restart.rc`).

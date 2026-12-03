@@ -1,6 +1,6 @@
 </$objtype/mkfile
 # Run from libux with `mk test`.
-test:V: $O.dragapp $O.ctlapp
+test:V: $O.dragapp $O.ctlapp $O.layoutapp
 	@{cd ../../resfs && mk $O.resfs}
 	@{cd ../../clipd && mk}
 	@{cd ../../apps/sample && mk}
@@ -13,3 +13,7 @@ $O.ctlapp: ctlapp.$O ../libux.a$O
 	$LD $LDFLAGS -o $target ctlapp.$O ../libux.a$O
 ctlapp.$O: ctlapp.c ../ux.h
 	$CC $CFLAGS -I.. ctlapp.c
+$O.layoutapp: layoutapp.$O ../libux.a$O
+	$LD $LDFLAGS -o $target layoutapp.$O ../libux.a$O
+layoutapp.$O: layoutapp.c ../ux.h
+	$CC $CFLAGS -I.. layoutapp.c

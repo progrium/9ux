@@ -828,18 +828,9 @@ def main(argv):
     for name, fn in (("patterns", scene_patterns), ("cursors", scene_cursors)):
         ux = UX(Canvas(1, 1), fontdir)
         fn(ux).scaled(2).write_png(os.path.join(out, name + "@2x.png"))
-    # explorations: the same scenes in each alternative theme
+    # explorations: the alternative themes' title bars side by side
     tdir = os.path.join(out, "themes")
     os.makedirs(tdir, exist_ok=True)
-    for theme in THEMES:
-        if theme in ("nine", "dark"):
-            continue
-        for name, fn, size in (("desktop", scene_desktop, (800, 600)),
-                               ("app", scene_app, (800, 600)),
-                               ("alert", scene_alert, (440, 170))):
-            ux = UX(Canvas(*size), fontdir, theme)
-            fn(ux, *size)
-            ux.cv.scaled(2).write_png(os.path.join(tdir, "%s-%s@2x.png" % (name, theme)))
     scene_titlebars(fontdir).scaled(2).write_png(os.path.join(tdir, "titlebars@2x.png"))
     ux = UX(Canvas(1, 1), fontdir)
     iconsheet.sheet(load_icons(), ux.pal, ux.f["body"], 2).write_png(

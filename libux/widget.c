@@ -1,5 +1,5 @@
 /*
- * spike: controls a uitree host needs that the Toolbox didn't have: a
+ * Controls a uitree host needs that the Toolbox didn't have: a
  * pop-up menu button (select), radio buttons, a slider, a switch and a
  * tab bar, plus a pop-up menu over a window (select's menu and context
  * menus). Each is drawn in the classic look and tells its handler

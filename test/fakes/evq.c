@@ -251,21 +251,6 @@ mbegin(Msg *m, char *verb)
 }
 
 void
-mtok(Msg *m, char *fmt, ...)
-{
-	va_list arg;
-	char *s, *v;
-
-	va_start(arg, fmt);
-	s = vsmprint(fmt, arg);
-	va_end(arg);
-	v = tokq(s);
-	fmtprint(&m->f, " %s", v);
-	free(v);
-	free(s);
-}
-
-void
 mattr(Msg *m, char *name, char *fmt, ...)
 {
 	va_list arg;

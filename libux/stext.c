@@ -1,5 +1,5 @@
 /*
- * Spike: uitree's styled-text element on libdraw.
+ * uitree's styled-text element on libdraw.
  *
  * text is the whole text; runs is one line per styled range,
  * "start len word...", byte offsets into text, as the GPUI host takes
@@ -289,7 +289,7 @@ flow(Uxctl *c, int width, Rectangle *r)
 
 static char *stextfiles[] = { "text", "runs", nil };
 static Verb stextverbs[] = { nil };
-Ctltype _stexttype = { "styled-text", stextfiles, stextverbs, nil, nil, nil, _spikemouse, nil, 0 };
+Ctltype _stexttype = { "styled-text", stextfiles, stextverbs, nil, nil, nil, _nodemouse, nil, 0 };
 
 Point
 _stextsize(Uxctl *c, int availw)

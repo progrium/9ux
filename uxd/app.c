@@ -247,7 +247,7 @@ static char*
 doregister(Reg *g, char **f, int nf, Op *op)
 {
 	char *name, *srv, *title, *id, *v, *e;
-	int wins[64], nw, i, fd, want, uitree;
+	int wins[64], nw, i, fd, want;
 	Conn *c;
 	Fcall tx;
 	Msg *m;
@@ -320,12 +320,8 @@ doregister(Reg *g, char **f, int nf, Op *op)
 	freemsg(m);
 	if((v = readapp(c, 0, "version", op)) == nil)
 		goto Err;
-	/* ux.md's tree, or uitree's */
-	if(strncmp(v, "ux 1.", 5) == 0)
-		uitree = 0;
-	else if(strncmp(v, "uitree 1.", 9) == 0)
-		uitree = 1;
-	else{
+	/* the app's tree is uitree's */
+	if(strncmp(v, "uitree 1.", 9) != 0){
 		free(v);
 		strcpy(op->err, "version mismatch");
 		goto Err;
@@ -359,7 +355,6 @@ doregister(Reg *g, char **f, int nf, Op *op)
 	a->serial = ++serial;
 	a->name = estrdup9p(name);
 	a->title = estrdup9p(title ? title : "");
-	a->uitree = uitree;
 	a->c = c;
 	a->rootfid = 0;
 	a->rootqid = qid;

@@ -38,7 +38,7 @@ echo click >$a/win/main/save/ctl                # press it
 
 | Piece | Role | Code |
 |---|---|---|
-| libux | The uitree host inside every C app (Desktop, Run Command, the sample, the spike). Its model, ctl parser, events and 9P server are `libux/t*.c` and [tree.h](../../libux/tree.h); [tapi.c](../../libux/tapi.c) maps the C API onto nodes | `libux/` |
+| libux | The uitree host inside every C app (Desktop, Run Command, the sample). Its model, ctl parser, events and 9P server are `libux/t*.c` and [tree.h](../../libux/tree.h); [tapi.c](../../libux/tapi.c) maps the C API onto nodes | `libux/` |
 | uxkit | The same host as a program: it serves `$ui` (mounted at `/mnt/ui`) and runs a client in it, so an rc script can build an app out of files. `uxkit -d` draws the tree with libux's controls; without `-d` it is the headless host uitree's conformance suite drives | [uxkit/main.c](../../uxkit/main.c) |
 | uxd | Takes each app's tree at registration and serves it under `/mnt/ux/apps/APPID/`, passing reads, writes and events through and adding rights and redaction | [uxd/](../../uxd/README.md), [ux.md](ux.md) |
 | rio | Not a uitree server. It draws the menu bar and chrome, routes input, and tells apps about focus and the theme over `/dev/ux` | [devux.md](devux.md) |
@@ -351,8 +351,8 @@ libux registers its tree with uxd when `/mnt/ux/register` (or
 `/srv/uxd.$user`) is there; [ux.md](ux.md#registration-with-uxd) has
 the steps, and uxd also takes policy.md's
 `register NAME srv=PATH [id=APPID]`. The app's tree then shows up at
-`/mnt/ux/apps/APPID/`, its windows map to rio's `winid`, and uxd's own
-`version` says `feature uitree`. With `uxpublic=1` an app instead posts
+`/mnt/ux/apps/APPID/` and its windows map to rio's `winid`. uxd takes
+only uitree trees, and its own `version` says `feature uitree`. With `uxpublic=1` an app instead posts
 `/srv/ux.$user.$name` with no policy, for tests; with neither, it runs
 unpublished. When uxd restarts, libux registers again with its old app
 ID.
@@ -399,21 +399,26 @@ conformance test.
 | `bounds win=W node=PATH value=...`, `frame [win=W]`, `tick SECONDS` | Layout and the clock, for the conformance suite |
 
 `debug/windows` gives each window's place on screen for GUI tests that
-click. Environment: `uxheadless=1` serves the tree and draws nothing;
+click. Environment: `uxheadless=1` serves the tree and draws nothing
+(`uxwinbase=N` starts its window IDs after N, for tests);
 `uxpublic=1` posts the tree in `/srv`; `uxkitdebug=1` leaves a proc
-asleep on a failed heap assertion so acid can read it; `uxspikedebug=1`
-prints layout times.
+asleep on a failed heap assertion so acid can read it; `uxdrawdebug=1`
+prints redraw times.
 
 Where it's tested:
 
 - `libux/test/*.rc` (`mk test` in libux): the sample app headless,
   every control as a node, sets, clicks, lists, icon views, menus,
   dialogs, a stalled reader, menu bar registration, drag, clipboard,
-  and through `test/ctlapp.c` the file chooser, columns and the spike
-  controls.
+  and through `test/ctlapp.c` the file chooser, columns and the controls
+  laid out by style words.
+- `test/libux/layout_test.zig`: flexbox layout, `svg` and
+  `styled-text` through the C API (`libux/test/layoutapp.c`), with
+  screenshots.
 - `test/uxkit/`: rc clients (`form.rc`, `widgets.rc`, `tools.rc`,
   `demo.rc`) drawn by `uxkit -d` and driven by `uxkit_test.zig`.
-- `uxd/test/uitree.rc`: registration, rights, here-values, redaction.
+- `uxd/test/*.rc`: uxkit's trees through uxd: registration, pass-through,
+  rights, here-values, secrets, redaction, grants and restarts.
 - uitree's conformance suite against uxkit:
   `UITREE=../scratch/uitree test/conformance/run.sh` gives 27 passed,
   0 failed, 1 skipped (16 transfer).
@@ -428,13 +433,11 @@ Where it's tested:
   which uxkit draws as plain divs.
 - `theme/tokens` for the dark theme.
 - Sending `libux/types/` upstream.
-- Removing ux.md's app half from uxd, once fakeapp is the only ux.md
-  app left (it is now: every real app is a uitree host).
 
 ## History
 
-[spike-uitree.md](../spike-uitree.md) is the record of how 9/UX got
-here: the layout, svg and styled-text spike, uxkit and the conformance
-suite, uxd's step 3, and libux's step 4 (progrium/9ux#25). Before that,
-libux served [ux.md](ux.md)'s `windows/N/controls/ID` tree, which uxd
-still accepts from fakeapp.
+libux took on uitree in progrium/9ux#25: a spike of flexbox layout,
+`svg` and `styled-text` on libdraw, then uxkit and the conformance
+suite, uxd taking uitree apps, and libux's own tree moved over. Before
+that, libux served an older `windows/N/controls/ID` tree; uxd took
+both until every app had moved, and now takes only uitree's.

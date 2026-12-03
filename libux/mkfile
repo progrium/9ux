@@ -35,6 +35,8 @@ HFILES=ux.h impl.h tree.h dx.h undx.h vt.h ../assets/gen/uxstyle.h ../assets/gen
 CFLAGS=$CFLAGS -I../assets/gen
 
 all:V: $LIB
+	# the layout test app, for test/libux/layout_test.zig
+	@{cd test && mk $O.layoutapp}
 
 $LIB: $OFILES
 	ar vu $LIB $OFILES

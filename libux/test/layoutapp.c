@@ -1,8 +1,9 @@
 /*
- * spike: uitree's flexbox layout, svg and styled-text on libux.
+ * layoutapp: libux's flexbox layout, svg and styled-text, for
+ * test/libux/layout_test.zig.
  *
- *	spike		in a rio window; resize it to see the layout reflow
- *	spike -s svg	just the svg gallery
+ *	layoutapp		in a rio window; resize it to see the layout reflow
+ *	layoutapp -s svg	just the svg gallery
  *
  * Every rectangle here is ZR: the layout places everything.
  */
@@ -234,14 +235,14 @@ threadmain(int argc, char **argv)
 	screen = "mail";
 	ARGBEGIN{
 	case 's':
-		screen = EARGF(sysfatal("usage: spike [-s mail|svg]"));
+		screen = EARGF(sysfatal("usage: layoutapp [-s mail|svg]"));
 		break;
 	}ARGEND
-	uxinit("spike", "Spike");
+	uxinit("layout", "Layout");
 	m = uxmenu("file", "File");
 	uxitem(m, "quit", "Quit", "q");
 	uxaction("quit", quit, nil);
-	win = uxwindow("window", "uitree spike", ZR);
+	win = uxwindow("window", "Layout", ZR);
 	if(strcmp(screen, "svg") == 0)
 		svgscreen();
 	else

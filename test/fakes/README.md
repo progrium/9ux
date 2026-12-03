@@ -10,13 +10,12 @@ manager, the person clicking and typing.
 | Fake | Stands in for | Protocol |
 |---|---|---|
 | `fakedevux` | rio's `/dev/ux` | [devux.md](../../docs/protocols/devux.md) |
-| `fakeapp` | a libux app's control tree | [ux.md](../../docs/protocols/ux.md) |
 
-Both are plain C on lib9p, built with 9front's `mk`:
+It's plain C on lib9p, built with 9front's `mk`:
 
 ```sh
-h9 --rc 'cd test/fakes && mk'        # builds $O.fakedevux and $O.fakeapp
-h9 --rc 'cd test/fakes && mk test'   # builds them and runs test/*.rc
+h9 --rc 'cd test/fakes && mk'        # builds $O.fakedevux
+h9 --rc 'cd test/fakes && mk test'   # builds it and runs test/*.rc
 ```
 
 ## fakedevux
@@ -59,50 +58,9 @@ Everything in `/dev/ux` behaves as devux.md says, except:
 and what each `key` did: `key q action quit`, `key z swallowed` (only a
 disabled item matched), or `key x passed` (the window would get it).
 
-## fakeapp
-
-```rc
-fakeapp [-D] [-r] [-q qmax] [-w winid] [-n name] [-s srvname] [-m mtpt]
-```
-
-Serves one app, `fake` (title Fake), with window `winid` (default 1)
-holding:
-
-| Control | Type | Notes |
-|---|---|---|
-| `ok` | button "OK" | the default button |
-| `name` | text-field "Name" | |
-| `password` | text-field "Password" | `secret`: its value is never served |
-| `agree` | checkbox "I agree" | |
-
-and a File menu with `new` (key n), `close` (key w), a separator, and
-`quit` (key q).
-
-Without `-r` it posts `/srv/ux.$user.fake` (or `-s`), the debugging mode
-ux.md calls `uxpublic=1`, and mounts it on `-m` if given. With `-r` it
-registers with uxd through `/mnt/ux/register` as ux.md describes, and
-registers again whenever uxd restarts; that path waits for uxd to exist
-to be tested.
-
-`fakectl` at the app's root (outside the protocol) plays the person and
-changes the tree. Events it causes have `via=ui` (or `menu`, `key`).
-
-| Command | Does |
-|---|---|
-| `click ctlid` | Press a button or toggle a checkbox |
-| `type ctlid text` | Type into a text field at its selection |
-| `focus ctlid` | Move keyboard focus |
-| `menu actionid` / `key actionid` | Choose a File item from the bar or by shortcut |
-| `add ctlid type [label=text] [parent=ctlid]` | Add a control (`new` event) |
-| `del ctlid` | Remove one (`delete`, then `gone` on its stream) |
-| `state ctlid flag on/off` | Set a state flag, such as `enabled` or `sensitive` |
-| `label ctlid text` | Change a label |
-| `close` | Close the window |
-| `quit` | Exit |
-
 ## Tests
 
-`test/*.rc` exercise each fake against its protocol document, and are
+`test/*.rc` exercise the fake against its protocol document, and are
 also examples of driving the files from rc. `test/lib.rc` has the
 helpers (`want`, `same`, `fails`, `drain`).
 

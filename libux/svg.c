@@ -1,5 +1,5 @@
 /*
- * Spike: uitree's svg element on libdraw.
+ * uitree's svg element on libdraw.
  *
  * A small subset of SVG, enough for icon sets and simple logos:
  * <svg> with viewBox, width and height; <g>, <path> (every command,
@@ -869,7 +869,7 @@ svgdraw(Uxwin *w, Image *dst, Svg *g, Rectangle r, ulong fg)
  */
 static char *svgfiles[] = { "src", nil };
 static Verb svgverbs[] = { nil };
-Ctltype _svgtype = { "svg", svgfiles, svgverbs, nil, nil, nil, _spikemouse, nil, 0 };
+Ctltype _svgtype = { "svg", svgfiles, svgverbs, nil, nil, nil, _nodemouse, nil, 0 };
 
 static Svg*
 svgof(Uxctl *c)

@@ -44,10 +44,8 @@ struct Dcmeta
 };
 
 Dcmeta*	dcmetaopen(char *root);
-void	dcmetaclose(Dcmeta*);
 Dcrec*	dcmetaquery(Dcmeta*, char *fmt, ...);
 int	dcmetactl(Dcmeta*, char *fmt, ...);
-vlong	dcmetagen(Dcmeta*);
 Dcrec*	dcparserecs(char *text, vlong *gen);
 char*	dcrecget(Dcrec*, char *attr);
 char*	dcreckey(Dcrec*);
