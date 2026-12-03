@@ -124,6 +124,10 @@ before the first run); the tests don't. Setup, the everyday loop, and
 what still needs a real 9front VM are in
 [docs/development.md](docs/development.md) and [docs/vm.md](docs/vm.md).
 
+To make a Raspberry Pi 500 (or Pi 5) boot straight into the 9/UX desktop,
+see [docs/pi.md](docs/pi.md): 9front doesn't boot the Pi 5 family yet,
+so it runs under h9 on Raspberry Pi OS, set up by `scripts/pi.sh`.
+
 ## Testing
 
 ```sh
@@ -150,6 +154,7 @@ docs/
     development.md     environment, build, and run with h9
     testing.md         the test layers and how to write each kind
     vm.md              the 9front VM, for checks h9 can't stand in for
+    pi.md              booting a Raspberry Pi 500 into 9/UX
     h9-needs.md        gaps found in h9, with workarounds here
     protocols/         every 9P interface between components (uitree.md: the app tree)
     images/            screenshots
