@@ -62,6 +62,7 @@ To explore an unfamiliar window, read its `tree` first. It shows every node's ty
   ```
 - A failed write returns an error string that starts with a stable phrase: `unknown command`, `bad syntax`, `bad value`, `not found`, `in use`, `disabled`, `permission denied`, `gone`, `too large`, `short read`, `version mismatch` or `busy`. Match on the phrase, not on the detail after the colon.
 - **Reading a `ctl` file lists its verbs** as `verb class` lines, where the class is the right the verb needs. Check this before guessing at a command.
+- **`set`'s PATH is relative to the node whose `ctl` you write.** On a window's `ctl` it's the path from the window (`set add/what …`). On a node's own `ctl` it's `.` (`set . 'value=x'`). Leaving the path out, as in `set 'value=x'`, fails with `not found: value=x`, and a window path on a node's `ctl` fails with `not found: add/what`. A `not found` from `set` is about the path, never the prop.
 
 ## 5. uitree: an app's tree
 
@@ -94,9 +95,9 @@ The first window of a C app is `main`. Later windows are `KIND-N` (Desktop's fol
 | `tree` | The node and its subtree as a document |
 | `ctl`, `events` | Its verbs and its event stream |
 | `tag`, `order`, `on`, `context` | Its event name, the order of its children, the input events it reports, and its key-binding context |
-| one file per file-prop | `value` always, plus `label`, `placeholder`, `text`, `items`, `columns`, `selection`, `dir`, `term`, `screen`, and so on, as the type's spec says |
+| one file per file-prop | `value` (most types; a button has none), plus `label`, `placeholder`, `text`, `items`, `columns`, `selection`, `dir`, `term`, `screen`, and so on, as the type's spec says |
 
-Props that aren't files appear in `tree` and are changed with `set`. A secret node (a password field) reads empty through uxd.
+**Props are not files you can write.** Change any prop with `set PATH prop=value` on a `ctl`. The prop files are for reading, and through uxd the only one you can write is `value` (`echo text >…/value`, with the `edit` right). Writing `label`, `text`, `placeholder` or any other prop file fails with `permission denied`, and props that aren't marked `file` in the type's spec (`disabled`, for one) have no file at all: they appear only in `tree`. A secret node (a password field) reads empty through uxd.
 
 ### ctl verbs
 
@@ -220,6 +221,46 @@ echo set agree 'value=on' >$w/ctl
 echo click >$w/save/ctl
 ```
 
+**Drive an app: add items to the To Do app**
+
+The To Do app (`glenda/home/todo/todo.rc`, an rc app run by `uxkit -d`) is a text field, an Add button and a list of checkboxes. Its window tree:
+
+```text
+div root  : v-flex size-full p=10 gap=8 bg=background
+  text title  text='Things to do'  : text-lg font-bold
+  div add  : h-flex items-center gap=6
+    input what  tag=what  placeholder='Something to do'  : flex-1
+    button go  tag=add  label=Add
+  div items  : v-flex flex-1 gap=4
+  div foot  : h-flex items-center gap=6
+    text left  text='Nothing to do'  : flex-1
+    button clear  tag=clear  label='Clear done'
+```
+
+Type into the field with `set`, press Add with `click`, and tick an item by setting its checkbox's value. An app answers a write on its own time, so wait for the result of one step (here, Add empties the field) before the next:
+
+```rc
+w=/mnt/ux/apps/todo-1/win/main
+for(i in 'buy milk' 'water the plant' 'call mum'){
+	echo 'set add/what ''value='^$i^'''' >$w/ctl    # type it
+	echo click >$w/add/go/ctl                      # press Add
+	while(! ~ `{cat $w/add/what/value} '') sleep 0.1
+}
+cat $w/items/tree            # checkbox n1 tag=done label='buy milk', n2, n3
+echo set items/n2 'value=on' >$w/ctl                # tick the second; a checkbox takes no click
+cat $w/foot/left/text        # 2 things left
+```
+
+The app's events show the same steps a person's clicks would, with `via=ctl`:
+
+```text
+change what add/what via=ctl win=main seq=1
+click add add/go via=ctl win=main seq=2
+change done items/n2 value=on via=ctl win=main seq=10
+```
+
+The same moves drive any app: read `tree`, set props with `set` on the window's `ctl`, use the verbs a node's `ctl` lists, and read the tree (or events) again to see what the app did. A text field takes no `submit` through uxd, so press the form's button instead.
+
 **Answer a dialog**: `ls $a/win` shows a new `dialog-N`. Click its button, usually `ok` or `cancel`, or write `close` to the dialog's own `ctl`.
 
 **Run a command in Run Command and read its output**
@@ -236,6 +277,8 @@ cat $c/value                           # the whole text, prompt included
 
 - **Paths are names, not window numbers.** Under uxd, uitree trees use `win/main/...`. The older `windows/9/controls/save` shape belongs to ux.md, which only the test fake `fakeapp` still serves.
 - **List indexes differ.** Items number from 1 in the tree, and from 0 in libux's C API.
+- **Props aren't files you can write.** `echo x >…/label` fails with `permission denied`; only `value` takes a write. Use `set PATH prop=value` on a `ctl` for everything else, with PATH relative to that `ctl`'s node.
+- **Acting is asynchronous.** A `ctl` write returns once the app has the event, not once its handler has run. Read the result before a step that depends on it.
 - **You can't restructure an app through uxd.** `new`, `delete` and `tree` are author verbs, which uxd refuses. Only `set`, the type verbs and `value` writes get through.
 - **`debug/inject` isn't writable through uxd.** Choose menu items with `invoke` on `/dev/ux/menubar/ctl` instead.
 - **Rights come from how you attached, not from focus.** A focused window gives you no extra rights.

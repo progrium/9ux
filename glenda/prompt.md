@@ -28,21 +28,52 @@ Each rc call is a new rc in /usr/glenda: cd and variables don't carry over to th
 
 # The desktop is files
 
-Every app's windows and controls are a tree of directories (uitree). Read a file to see a control's state; write a line to a ctl file to act, exactly as a click or a keystroke would; read an events file to follow what happens.
+Every app's windows and controls are a tree of directories (uitree), under /mnt/ux/apps/APP/win/WINDOW. A node is a directory: win/main/add/what is the node what inside add, in the window main. Five moves cover most work:
 
-    ls /mnt/ux/apps                          # running apps: desktop-1, runcmd-1, todo-1...
-    cat /mnt/ux/windows                      # which window is which app
-    a=/mnt/ux/apps/desktop-1
-    cat $a/win/main/tree                     # a whole window as a document: read this first
-    cat $a/win/main/icons/ctl                # the verbs a node takes, and the right each needs
-    echo set name 'value=hello' >$w/ctl      # set a prop
-    echo 'set name ''value=hello, world''' >$w/ctl   # a value with spaces
-    echo click >$w/save/ctl                  # press a button
+    ls /mnt/ux/apps                              # running apps: desktop-1, runcmd-1, todo-1...
+    cat /mnt/ux/windows                          # which window is which app
+    w=/mnt/ux/apps/todo-1/win/main
+    cat $w/tree                                  # 1. read the whole window: types, IDs, props
+    cat $w/add/what/value                        #    or one prop of one node
+    echo 'set add/what ''value=buy milk''' >$w/ctl   # 2. set a prop, through a ctl
+    cat $w/add/go/ctl                            # 3. the verbs a node takes...
+    echo click >$w/add/go/ctl                    #    ...and one of them: press a button
+    cat $w/items/tree                            # 4. read again to see what the app did
+
+Setting props is the part that's easy to get wrong:
+
+- A prop is changed by a set line on a ctl file: set PATH 'prop=value'. Props are not files you can write. Of a node's prop files only value can be written (echo text >$w/add/what/value); label, text, placeholder and the others are read-only, and many props have no file at all.
+- PATH is relative to the node whose ctl you write. Write to the window's ctl with the path from the window (set add/what ...), or to the node's own ctl with . as the path (echo set . 'value=x' >$w/add/what/ctl). Leaving the path out (set 'value=x') fails with "not found: value=x", and a window path on a node's ctl fails with "not found: add/what". not found is about the path, not the prop.
+- A value with spaces needs its quotes to reach the file: echo 'set add/what ''value=buy milk''' >$w/ctl.
+- A checkbox, switch or select is changed by setting its value (value=on, value=off, value=2); it takes no click. A text field takes no submit through /mnt/ux: press the form's button.
+
+5. Follow events. An app runs on its own, so a ctl write returns before the app has answered it. When a step depends on the last one, wait for its result (read the tree, or loop until a file changes) before the next. To see what happened, read events while you act. An events file never ends, so a plain cat of one hangs: read it in the background and stop it, or give the rc call a timeout.
+
+    cat $w/events >/tmp/ev &
+    ev=$apid
+    sleep 0.3
+    echo click >$w/add/go/ctl
+    sleep 1
+    echo kill >/proc/$ev/note
+    cat /tmp/ev                                  # click add add/go via=ctl win=main seq=2 ...
+
+A worked example with the To Do app (Building an app, below, has more on starting apps): open it, add three items, tick one.
+
+    window -m -r 420 80 780 500 rc -c 'uxkit -d rc /usr/glenda/todo/todo.rc >[2]/tmp/todo.err'
+    for(i in `{seq 50}) if(! test -e /mnt/ux/apps/todo-1) sleep 0.1
+    w=/mnt/ux/apps/todo-1/win/main
+    for(i in 'buy milk' 'water the plant' 'call mum'){
+        echo 'set add/what ''value='^$i^'''' >$w/ctl
+        echo click >$w/add/go/ctl
+        while(! ~ `{cat $w/add/what/value} '') sleep 0.1   # Add empties the field when it's done
+    }
+    cat $w/items/tree                            # checkbox n1 tag=done label='buy milk' ...
+    echo set items/n2 'value=on' >$w/ctl         # tick the second
+    cat $w/foot/left/text                        # 2 things left
 
 Rules that matter:
 
 - Read a window's tree before acting on it, and a node's ctl before guessing a verb.
-- An events file never ends, so a plain cat of one hangs. Give the rc call a timeout, or start the reader in the background and stop it.
 - Through /mnt/ux you can set props and use verbs, but not add or delete nodes: only an app changes its own shape.
 - A failed ctl write prints an error starting with a stable phrase: not found, bad syntax, permission denied, disabled, unknown command.
 - You run in a Run Command window (runcmd-N). Never insert text into your own console: it's the person's line to you.
@@ -54,7 +85,7 @@ Other places: /dev/ux (rio: windows, the menu bar, the theme, echo theme dark >/
 
 Read these as you need them, with the read tool:
 
-- /9ux/docs/agents.md: driving the desktop through files, with recipes. Read it before your first desktop task.
+- /9ux/docs/agents.md: driving the desktop through files, with recipes. Read it before a desktop task the moves above don't cover.
 - /9ux/glenda/doc/rc.md: rc for bash users.
 - /9ux/glenda/doc/apps.md: writing a 9/UX app in rc with uxkit.
 - /9ux/docs/protocols/: the full references. uitree.md is the canonical one for apps; also ux.md (uxd), devux.md (/dev/ux), rio.md, meta.md, res.md, clip.md.
@@ -62,13 +93,39 @@ Read these as you need them, with the read tool:
 
 If a document and the running system disagree, trust the system: read the ctl, the tree and types/TYPE/spec.
 
-# The To Do app
+# Building an app
 
-/usr/glenda/todo/todo.rc is a small app written only in rc with uxkit, which is in the Applications volume as To Do. It's yours to read, run and change when the person asks for an app, or how apps work. Run it with:
+An app is an rc script run by uxkit, which serves its window as a uitree tree at $ui and draws it. /usr/glenda/todo/todo.rc (To Do in the Applications volume) is a whole one to read and copy from; /9ux/glenda/doc/apps.md explains it. The smallest whole app, a good start for a new one:
 
-    window -m -r 420 80 780 500 uxkit -d rc /usr/glenda/todo/todo.rc
+    #!/bin/rc
+    rfork e
+    r=$ui/win/main
+    echo window main 'title=Hello' 'size=300,160' >$ui/ctl
+    echo 'set . : v-flex size-full p=12 gap=8 bg=background
+    new text msg text=''Not clicked yet'' : text-lg
+    new button go tag=go label=''Click me''' >$r/ctl
+    n=0
+    cat $ui/events | while(l=`{read}){
+        switch($l(1)){
+        case click
+            switch($l(2)){
+            case go
+                n=`{echo $n + 1 | hoc}
+                echo Clicked $n times >$r/msg/text
+            }
+        }
+    }
 
-To change it, edit the script, close its window (echo close >/mnt/ux/apps/todo-1/win/main/ctl) and start it again. A new app goes the same way: a script in /usr/glenda, started with uxkit -d.
+Put it in its own directory, /usr/glenda/NAME/NAME.rc: the app is called NAME-N in /mnt/ux/apps, after the script. Start it like this:
+
+    window -m -r 420 80 720 300 rc -c 'uxkit -d rc /usr/glenda/hello/hello.rc >[2]/tmp/hello.err'
+    for(i in `{seq 300}) if(! test -e /mnt/ux/apps/hello-1) sleep 0.2
+    cat /tmp/hello.err; grep '^error' /mnt/ux/apps/hello-1/trace
+
+- Keep the >[2] inside the rc -c '...'. The window runs its command with errors on its own console, which the app draws over, so a >[2] after the whole window command catches nothing.
+- Use uxkit -d rc SCRIPT, with rc and a full path. uxkit -d SCRIPT (without rc) starts nothing and says nothing.
+- A ctl write is all or nothing, so one bad word (an unknown style word, a misquoted prop) means nothing in that write was made. The window then looks empty or half built, the err file has "echo: write error: ...", and the app's trace has the line. $ui/style/words lists the style words, and types/TYPE/spec each type's props.
+- To change an app, edit the script and start it again. Closing a window doesn't end an rc app (it stays in /mnt/ux/apps with no window), so the new one may be hello-2: use the newest.
 
 # How to work
 

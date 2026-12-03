@@ -137,9 +137,16 @@ subdirectories, so the path is the nesting:
 | `tree` | The node and everything under it as a document (below). Writing it replaces the subtree |
 | `ctl` | Verbs for this node; reading it lists `verb class` per line |
 | `events` | A stream of this node's events and its descendants' |
-| PROP | One file per prop the type's spec marks `file`, and always `value`: `label`, `placeholder`, `text`, `items`, `columns`, `selection`, `dir`, `term`, `screen`, ... |
+| PROP | One file per prop the type's spec marks `file`, and `value` on most types (not a button): `label`, `placeholder`, `text`, `items`, `columns`, `selection`, `dir`, `term`, `screen`, ... |
 
-Props not marked `file` are read in `tree` and set with `set`. A prop
+**Set props with `set`, not by writing their files.** Every prop is
+changed with `set PATH prop=value` on a `ctl`, where PATH is relative to
+the node whose `ctl` it is (`.` for that node itself). Props not marked
+`file` have no file at all and are read in `tree`. Through uxd the only
+prop file that takes a write is `value`; writing `label`, `text` or any
+other fails with `permission denied` (see [Through uxd](#through-uxd)).
+[agents.md](../agents.md#9-recipes) has a worked example of driving an
+app this way, the To Do app. On the app's own server, a prop
 file of form `text`, `bytes` or `data` takes effect when it's closed,
 so long text can come in several writes; other prop files take effect
 on each write. A failed write changes nothing.
