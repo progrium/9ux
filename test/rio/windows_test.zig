@@ -86,6 +86,10 @@ test "a window's label, text and wdir files read back through /dev/wsys" {
     try s.openWindow(rect(100, 100, 600, 400), "echo hello from the window; sleep 1000");
     const id = try c.onlyWindow(s);
     var p: [64]u8 = undefined;
+    // rio labels a new window ("rc" here) once its shell has started
+    // (wsetpid), which can be after the window is listed: wait for that,
+    // or it overwrites the label written here.
+    try s.waitRc(try std.fmt.bufPrint(&p, "grep -s '^rc' /dev/wsys/{d}/label", .{id}), 10_000);
     try s.writeFile(try std.fmt.bufPrint(&p, "/dev/wsys/{d}/label", .{id}), "relabeled");
     const label = try s.readFile(try std.fmt.bufPrint(&p, "/dev/wsys/{d}/label", .{id}));
     defer gpa.free(label);
