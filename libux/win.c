@@ -83,7 +83,7 @@ mainwin(Uxwin *w)
 		sysfatal("libux: mouse or keyboard: %r");
 	w->winid = readint("/dev/winid");
 	if(w->winid <= 0)
-		w->winid = ++ux.nextwinid;
+		w->winid = ux.winbase + ++ux.nextwinid;
 	w->r = insetrect(screen->r, -Borderwidth);
 	w->main = 1;
 	w->wctlfd = open("/dev/wctl", OWRITE);
@@ -348,7 +348,7 @@ _newwin(char *kind, char *title, Rectangle r)
 	}
 	if(w->img == nil){
 		w->main = ux.nwin == 0 && ux.nextwinid == 0;	/* the app's first window, as with a display */
-		w->winid = ++ux.nextwinid;
+		w->winid = ux.winbase + ++ux.nextwinid;
 		w->r = Dx(r) > 0 ? r : Rect(0, 0, 400, 300);
 	}
 	_addobj(w, Owin);

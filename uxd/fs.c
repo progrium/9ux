@@ -398,58 +398,10 @@ basename(char *path)
 	return path;
 }
 
-/* if path is windows/W/controls/C/file, the control's dir; else nil */
-static char*
-ctldir(char *path)
-{
-	char *p, *f[8];
-	int n;
-
-	p = estrdup9p(path);
-	n = getfields(p, f, nelem(f), 0, "/");
-	if(n == 5 && strcmp(f[0], "windows") == 0 && strcmp(f[2], "controls") == 0){
-		free(p);
-		p = estrdup9p(path);
-		*strrchr(p, '/') = 0;
-		return p;
-	}
-	free(p);
-	return nil;
-}
-
-static int
-hasflag(char *s, char *flag)
-{
-	char *f[32];
-	int i, n;
-
-	n = tokenize(s, f, nelem(f));
-	for(i = 0; i < n; i++)
-		if(strcmp(f[i], flag) == 0)
-			return 1;
-	return 0;
-}
-
-/* is the control at dir (windows/W/controls/C) sensitive? -1 if unknown */
-static int
-sensitive(App *a, char *dir, Op *op)
-{
-	char *p, *s;
-	int r;
-
-	p = smprint("%s/state", dir);
-	s = readapp(a->c, a->rootfid, p, op);
-	free(p);
-	if(s == nil)
-		return -1;
-	r = hasflag(s, "sensitive");
-	free(s);
-	return r;
-}
-
 /*
- * uitree apps (policy.md). A node is a directory under win/; its files
- * are its props. Its flags are its secret and sensitive files.
+ * Apps' trees are uitree's (policy.md). A node is a directory under
+ * win/; its files are its props. Its flags are its secret and
+ * sensitive files.
  */
 enum {
 	Fsecret = 1<<0,
@@ -635,13 +587,11 @@ checkctl(Fx *f, char *data, long count, Op *op)
 	int i, n, need, rights;
 	Here h;
 
-	rights = rightsfor(f->att, f->app);
 	/*
-	 * The session lets a ux.md app decide. A uitree host hands uxd its
-	 * whole tree, so author verbs are refused to every attach here.
+	 * Even the session: a uitree host hands uxd its whole tree, so
+	 * author verbs are refused to every attach here.
 	 */
-	if(rights == Rall && !f->app->uitree)
-		return nil;
+	rights = rightsfor(f->att, f->app);
 	s = emalloc9p(count+1);
 	memmove(s, data, count);
 	s[count] = 0;
@@ -649,7 +599,7 @@ checkctl(Fx *f, char *data, long count, Op *op)
 	memset(&h, 0, sizeof h);
 	for(i = 0; i < n; i++){
 		/* a here-value's body: inhere copies the line, tokenize then cuts it */
-		if(f->app->uitree && inhere(&h, lines[i]))
+		if(inhere(&h, lines[i]))
 			continue;
 		if(tokenize(lines[i], tok, nelem(tok)) < 1)
 			continue;
@@ -722,8 +672,8 @@ passopen(Op *op, Fx *f)
 {
 	Req *r;
 	App *a;
-	char *base, *dir, *e;
-	int mode, rd, wr, rights, s;
+	char *base, *e;
+	int mode, rd, wr, rights;
 	Msg *m;
 
 	r = op->r;
@@ -741,31 +691,9 @@ passopen(Op *op, Fx *f)
 	}
 	rights = rightsfor(f->att, a);
 	base = basename(f->path);
-	if(a->uitree){
-		if((e = uitreeopen(op, f, rd, wr, rights)) != nil){
-			reply(op, e);
-			return;
-		}
-	}else if(wr && strcmp(base, "ctl") != 0){
-		if(strcmp(base, "value") == 0){
-			if(!(rights & Redit)){
-				reply(op, "permission denied");
-				return;
-			}
-		}else if(!(rights & Radmin)){
-			reply(op, "permission denied");
-			return;
-		}
-	}
-	if(!a->uitree && rd && !(rights & Rsensitive)
-	&& (strcmp(base, "value") == 0 || strcmp(base, "items") == 0 || strcmp(base, "selection") == 0)
-	&& (dir = ctldir(f->path)) != nil){
-		s = sensitive(a, dir, op);
-		free(dir);
-		if(s != 0){
-			reply(op, s < 0 ? op->err : "permission denied");
-			return;
-		}
+	if((e = uitreeopen(op, f, rd, wr, rights)) != nil){
+		reply(op, e);
+		return;
 	}
 	if((m = topen(a->c, f->afid, mode, op)) == nil){
 		reply(op, op->err);
@@ -893,57 +821,12 @@ fixdir(App *a, uchar *p, long n)
 	}
 }
 
-/* attributes that carry a sensitive control's contents */
+/* attributes that carry a node's contents */
 static int
 issecretattr(char *t)
 {
 	return strncmp(t, "value=", 6) == 0 || strncmp(t, "sel=", 4) == 0
 		|| strncmp(t, "item=", 5) == 0 || strncmp(t, "items=", 6) == 0;
-}
-
-/* events lines with sensitive values removed (ux.md, Sensitive and secret controls) */
-static char*
-redact(Fx *f, char *line, Op *op)
-{
-	char *tok[64], *s, *t, *q, *ctl, *dir, *cp;
-	int i, n, has, sens;
-
-	cp = estrdup9p(line);
-	n = tokenize(cp, tok, nelem(tok));
-	ctl = nil;
-	has = 0;
-	for(i = 2; i < n; i++){
-		if(strncmp(tok[i], "ctl=", 4) == 0)
-			ctl = tok[i]+4;
-		if(issecretattr(tok[i]))
-			has = 1;
-	}
-	if(!has || ctl == nil){
-		free(cp);
-		return nil;
-	}
-	dir = estrdup9p(ctl);
-	sens = sensitive(f->app, dir, op);
-	free(dir);
-	if(sens == 0){
-		free(cp);
-		return nil;
-	}
-	/* sensitive, or we can't tell: leave the value out */
-	s = estrdup9p("");
-	for(i = 0; i < n; i++){
-		if(issecretattr(tok[i]) || strncmp(tok[i], "redacted=", 9) == 0)
-			continue;
-		q = qtok(tok[i]);
-		t = smprint("%s%s%s", s, *s ? " " : "", q);
-		free(q);
-		free(s);
-		s = t;
-	}
-	t = smprint("%s redacted=on\n", s);
-	free(s);
-	free(cp);
-	return t;
 }
 
 /*
@@ -952,7 +835,7 @@ redact(Fx *f, char *line, Op *op)
  * the sensitive right. seq= stays last. nil: the line as it is.
  */
 static char*
-redactui(Fx *f, char *line, Op *op)
+redact(Fx *f, char *line, Op *op)
 {
 	char *tok[64], *cp, *win, *dir, *s, *t, *q;
 	int i, n, has, fl, hide;
@@ -1078,7 +961,7 @@ passread(Op *op, Fx *f)
 	n = m->f.count;
 	if(f->qid.type & QTDIR)
 		fixdir(a, (uchar*)data, n);
-	else if(f->isevents && n > 0 && (a->uitree || !(rightsfor(f->att, a) & Rsensitive))){
+	else if(f->isevents && n > 0){
 		lines = emalloc9p(n+1);
 		memmove(lines, data, n);
 		lines[n] = 0;
@@ -1091,7 +974,7 @@ passread(Op *op, Fx *f)
 				*nl++ = 0;
 			else
 				nl = l+strlen(l);
-			red = a->uitree ? redactui(f, l, op) : redact(f, l, op);
+			red = redact(f, l, op);
 			if(red == nil)
 				red = smprint("%s\n", l);
 			out = erealloc9p(out, len+strlen(red));

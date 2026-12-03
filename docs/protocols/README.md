@@ -3,16 +3,15 @@
 Every interface between 9/UX components is a set of files served over
 9P. This directory is where those files are written down. A component
 builds against the document here, never against another component's
-code, and every protocol here ships with a fake under
-[`test/fakes/`](../../test/fakes/) so its clients can be tested before
-the real server exists.
+code. A fake under [`test/fakes/`](../../test/fakes/) stands in for rio's
+`/dev/ux`, so its clients can be tested without rio.
 
 | Document | Server | Clients | Mounted at |
 |---|---|---|---|
 | [rio.md](rio.md) | rio (stock files) | every rio program | `/dev`, `/mnt/wsys` |
 | [devux.md](devux.md) | rio (9/UX additions) | libux, uxd, Desktop, desktop clients | `/dev/ux` |
 | [uitree.md](uitree.md) | each libux app (and uxkit), aggregated by uxd | uxd, scripts, tests, other apps | `/mnt/ux/apps/APPID` |
-| [ux.md](ux.md) | uxd (and the older app tree, served now only by fakeapp) | scripts, tests, other apps | `/mnt/ux` |
+| [ux.md](ux.md) | uxd | scripts, tests, other apps | `/mnt/ux` |
 | [meta.md](meta.md) | uxmeta | Desktop, libux, launcher | `/mnt/meta` |
 | [res.md](res.md) | resfs | libux, Desktop | `/mnt/res` |
 | [clip.md](clip.md) | clipd | libux, any program | `/mnt/clip` |

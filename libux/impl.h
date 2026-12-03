@@ -321,6 +321,7 @@ struct App {
 	int	quit;
 	int	headless;
 	int	nextwinid;	/* headless window IDs */
+	int	winbase;	/* added to them: $uxwinbase, for tests */
 	int	menufd;	/* /dev/ux/menubar/ctl, or -1 */
 	int	devux;
 	Channel	*menuc;	/* actions from the bar: char* lines */

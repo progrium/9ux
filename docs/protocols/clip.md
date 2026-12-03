@@ -124,8 +124,8 @@ A stream as in [README.md](README.md#stream-files-events).
 ## Rights
 
 `clipd` has no policy of its own; it is a per-user service, like
-snarf. Exposing it to another program through uxd is what ux.md's
-reserved `clipboard` right is for.
+snarf. Exposing it to another program through uxd is what uxd's
+reserved `clipboard` right ([ux.md](ux.md#rights)) is for.
 
 ## Changes
 

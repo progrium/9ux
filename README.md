@@ -81,8 +81,8 @@ and framebuffer in QEMU.
 `rio/` is stock 9front rio at release 11952 (see [`rio/UPSTREAM`](rio/UPSTREAM)),
 with 9/UX's changes on top as separate commits so the fork's diff is
 always visible. Every interface between components is a file protocol in
-[docs/protocols](docs/protocols/), each with a fake under
-[`test/fakes/`](test/fakes/).
+[docs/protocols](docs/protocols/); rio's `/dev/ux` also has a fake under
+[`test/fakes/`](test/fakes/), so libux can be tested without rio.
 
 ```mermaid
 flowchart TD

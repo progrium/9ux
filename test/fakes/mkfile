@@ -1,10 +1,10 @@
 </$objtype/mkfile
 
-TARG=fakedevux fakeapp
+TARG=fakedevux
 OFILES=evq.$O
 HFILES=fake.h
 BIN=/$objtype/bin
-CLEANFILES=$O.fakedevux $O.fakeapp
+CLEANFILES=$O.fakedevux
 
 </sys/src/cmd/mkmany
 

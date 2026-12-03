@@ -1,5 +1,5 @@
 #!/bin/rc
-# libux's API on the uitree tree (docs/protocols/ux.md), through the
+# libux's API on the uitree tree (docs/protocols/uitree.md), through the
 # sample app: every control the API makes is a node under win/NAME/.
 # Run from libux: rc test/sample.rc
 rfork ne

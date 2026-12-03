@@ -351,8 +351,8 @@ libux registers its tree with uxd when `/mnt/ux/register` (or
 `/srv/uxd.$user`) is there; [ux.md](ux.md#registration-with-uxd) has
 the steps, and uxd also takes policy.md's
 `register NAME srv=PATH [id=APPID]`. The app's tree then shows up at
-`/mnt/ux/apps/APPID/`, its windows map to rio's `winid`, and uxd's own
-`version` says `feature uitree`. With `uxpublic=1` an app instead posts
+`/mnt/ux/apps/APPID/` and its windows map to rio's `winid`. uxd takes
+only uitree trees, and its own `version` says `feature uitree`. With `uxpublic=1` an app instead posts
 `/srv/ux.$user.$name` with no policy, for tests; with neither, it runs
 unpublished. When uxd restarts, libux registers again with its old app
 ID.
@@ -399,7 +399,8 @@ conformance test.
 | `bounds win=W node=PATH value=...`, `frame [win=W]`, `tick SECONDS` | Layout and the clock, for the conformance suite |
 
 `debug/windows` gives each window's place on screen for GUI tests that
-click. Environment: `uxheadless=1` serves the tree and draws nothing;
+click. Environment: `uxheadless=1` serves the tree and draws nothing
+(`uxwinbase=N` starts its window IDs after N, for tests);
 `uxpublic=1` posts the tree in `/srv`; `uxkitdebug=1` leaves a proc
 asleep on a failed heap assertion so acid can read it; `uxdrawdebug=1`
 prints redraw times.
@@ -409,11 +410,15 @@ Where it's tested:
 - `libux/test/*.rc` (`mk test` in libux): the sample app headless,
   every control as a node, sets, clicks, lists, icon views, menus,
   dialogs, a stalled reader, menu bar registration, drag, clipboard,
-  and through `test/ctlapp.c` the file chooser, columns and the flexbox-laid
-  controls.
+  and through `test/ctlapp.c` the file chooser, columns and the controls
+  laid out by style words.
+- `test/libux/layout_test.zig`: flexbox layout, `svg` and
+  `styled-text` through the C API (`libux/test/layoutapp.c`), with
+  screenshots.
 - `test/uxkit/`: rc clients (`form.rc`, `widgets.rc`, `tools.rc`,
   `demo.rc`) drawn by `uxkit -d` and driven by `uxkit_test.zig`.
-- `uxd/test/uitree.rc`: registration, rights, here-values, redaction.
+- `uxd/test/*.rc`: uxkit's trees through uxd: registration, pass-through,
+  rights, here-values, secrets, redaction, grants and restarts.
 - uitree's conformance suite against uxkit:
   `UITREE=../scratch/uitree test/conformance/run.sh` gives 27 passed,
   0 failed, 1 skipped (16 transfer).
@@ -434,5 +439,5 @@ Where it's tested:
 libux took on uitree in progrium/9ux#25: a spike of flexbox layout,
 `svg` and `styled-text` on libdraw, then uxkit and the conformance
 suite, uxd taking uitree apps, and libux's own tree moved over. Before
-that, libux served ux.md's older `windows/N/controls/ID` tree; uxd took
+that, libux served an older `windows/N/controls/ID` tree; uxd took
 both until every app had moved, and now takes only uitree's.

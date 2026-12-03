@@ -1,20 +1,28 @@
 #!/bin/rc
-# Policy: reads are open, changes need rights, sensitive values are
-# redacted, secrets are never served (ux.md, Rights).
+# Policy: reads are open, changes need rights, sensitive values need
+# the sensitive right, secrets are never served, and the tree's shape
+# is the author's alone (ux.md, Rights; uitree.md).
 rfork ne
 suite=policy
 . ../test/fakes/test/lib.rc
 . test/setup.rc
 startuxd
+u=/mnt/ux
 startapp 5
-waitfor /mnt/ux/apps/fake-1
-a=/mnt/ux/apps/fake-1
-c=$a/windows/5/controls
+waitfor $u/apps/fake-1
+k=$out/ui.5
+a=$u/apps/fake-1
+m=$a/win/main
 p=$out/pubmnt
 mkdir -p $p
 mount /srv/uxd.$user $p
 pa=$p/apps/fake-1
-pc=$pa/windows/5/controls
+pm=$pa/win/main
+n=0
+while(! grep -s 'app=fake-1' $u/windows && ! ~ $n 30){
+	sleep 0.1
+	n=`{echo $n+1 | hoc}
+}
 
 test=public-rights
 same $p/rights 'read
@@ -24,78 +32,101 @@ dontwant grants $out/l
 fails 'does not exist' ls $p/grants
 
 test=public-reads
-same $pc/ok/label 'OK
+same $pm/ok/label 'OK
 '
-same $pc/ok/ctl 'activate activate
-'
-echo set before >$c/name/ctl
-same $pc/name/value 'before
+want '^click activate$' $pm/ok/ctl
+want '^set edit$' $pm/ok/ctl
+want '^new author$' $pm/ctl
+echo set name 'value=before' >$m/ctl
+same $pm/name/value 'before
 '
 same $p/windows 'window win=5 app=fake-1
 '
 
 test=public-writes-refused
 {
-	fails 'permission denied' echo activate >$pc/ok/ctl
-	fails 'permission denied' echo set nope >$pc/name/ctl
-	fails 'permission denied' echo invoke close >$pa/menus/file/ctl
+	fails 'permission denied' echo click >$pm/ok/ctl
+	fails 'permission denied' echo set . 'label=x' >$pm/ok/ctl
+	fails 'permission denied' echo set name 'value=nope' >$pm/ctl
 	fails 'permission denied' echo quit >$pa/ctl
-	fails 'permission denied' echo frob >$pc/ok/ctl
-	fails 'permission denied' rc -c 'echo click ok >'$pa/fakectl
-	fails 'permission denied' rc -c 'echo nope >'$pc/name/value
-	echo activate >$c/ok/ctl
+	fails 'permission denied' echo frob >$pm/ok/ctl
+	fails 'permission denied' rc -c 'echo nope >'$pm/name/value
+	fails 'permission denied' mkdir $pm/nope
+	echo click >$m/ok/ctl
+	sleep 0.3
 	drain 4 $out/e
 } <[4]$a/events
-# only the session's activate reached the app
-grep -c activate $out/e >$out/n
+# only the session's click reached the app
+grep -c '^click ' $out/e >$out/n
 same $out/n '1
 '
-same $c/name/value 'before
+same $m/name/value 'before
 '
 
 test=public-mixed-batch
 # one refused line refuses the whole write
 fails 'permission denied' echo 'focus
-set x' >$pc/name/ctl
+set name value=x' >$pm/name/ctl
+same $m/name/value 'before
+'
 
-test=sensitive
-echo state name sensitive on >$a/fakectl
-fails 'permission denied' cat $pc/name/value
-fails 'permission denied' cat $pc/name/selection
-same $c/name/value 'before
+test=session
+# the session activates and edits, but the tree's shape is the author's
+echo set name 'value=after' >$m/ctl
+same $k/win/main/name/value 'after
 '
-same $pc/name/type 'text-field
-'
-want sensitive $pc/name/state
-{
-	echo 'set ''top secret''' >$c/name/ctl
-	drain 4 $out/pub
-	drain 5 $out/adm
-} <[4]$pa/events <[5]$a/events
-want '^[0-9]+ value ctl=windows/5/controls/name redacted=on$' $out/pub
-dontwant 'top secret' $out/pub
-want 'value ctl=windows/5/controls/name ''value=top secret''$' $out/adm
-echo state name sensitive off >$a/fakectl
-same $pc/name/value 'top secret
+fails 'permission denied' echo new button z >$m/ctl
+fails 'permission denied' echo delete ok >$m/ctl
+fails 'permission denied' rc -c 'echo z >'$m/ok/label
+fails 'permission denied' mkdir $m/nope
+fails 'permission denied' touch $m/ok/new
+fails 'permission denied' rm $m/ok/label
+# a here-value's body isn't a command
+echo 'set name value=<<END
+two words
+END' >$m/ctl
+same $k/win/main/name/value 'two words
 '
 
 test=secret
-echo set hunter2 >$c/password/ctl
-same $pc/password/value '
+# the author reads it; nobody through uxd does
+echo set pw 'value=hunter2' >$k/win/main/ctl
+same $k/win/main/pw/value 'hunter2
 '
-same $c/password/value '
-'
-{
-	echo type password x >$a/fakectl
-	drain 4 $out/e
-} <[4]$pa/events
-dontwant hunter2 $out/e
-want 'value ctl=windows/5/controls/password redacted=on$' $out/e
+same $pm/pw/value ''
+same $m/pw/value ''
 
-test=no-create-remove
-fails 'permission denied' touch $c/ok/new
-fails 'permission denied' rm $c/ok/label
-fails 'permission denied' rc -c 'echo x >'$c/ok/label
+test=redact
+{
+	echo event change 'win=main' 'node=pw' 'value=s3cret' 'via=user' >$k/debug/inject
+	echo event change 'win=main' 'node=name' 'value=plain' 'via=user' >$k/debug/inject
+	sleep 0.3
+	drain 4 $out/e
+} <[4]$pm/events
+want '^change - pw via=user win=main redacted=on seq=[0-9]+$' $out/e
+dontwant s3cret $out/e
+want '^change - name value=plain via=user win=main seq=[0-9]+$' $out/e
+{
+	echo event change 'win=main' 'node=pw' 'value=s3cret' 'via=user' >$k/debug/inject
+	sleep 0.3
+	drain 4 $out/e2
+} <[4]$m/events
+want 'redacted=on' $out/e2
+dontwant s3cret $out/e2
+
+test=sensitive
+# a sensitive node's value needs the sensitive right; libux marks C
+# apps' text fields so, which uxkit can't, so this app is a static tree
+staticapp card
+<>[3]$u/register {
+	echo register 'name=card' 'srv=/srv/ux.'^$user^.$pid^.card >[1=3]
+	dd -quiet 1 -bs 8192 -count 1 -if /fd/3 >/dev/null
+	fails 'permission denied' cat $p/apps/card-1/win/main/card/value
+	same $p/apps/card-1/win/main/card/type 'input
+'
+	same $u/apps/card-1/win/main/card/value '1234
+'
+}
 
 unmount $p
 cleanup

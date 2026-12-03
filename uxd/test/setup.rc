@@ -1,11 +1,11 @@
 # Common setup for uxd's tests: source after lib.rc, from uxd/.
 # Starts uxd (as $out/uxd, so `kill uxd` finds it) with the session
-# service on /mnt/ux, and fakeapp registered through it.
+# service on /mnt/ux, and apps for it: uxkit hosting test/app.rc, or a
+# directory that looks like a uitree tree, served by srvfs.
 O=`{sed -n 's/^O=//p' /$objtype/mkfile}
 bin=$O.out
-fakes=../test/fakes
-fakeapp=$fakes/$O.fakeapp
 cp $bin $out/uxd
+cp ../uxkit/$O.out $out/uxkit
 grants=$out/grants
 mkdir -p /mnt/ux >[2]/dev/null
 
@@ -56,16 +56,41 @@ fn waitgone {
 	}
 }
 
-# startapp winid: fakeapp registered with uxd; its log in $out/app.winid
+# startapp winid: uxkit, headless, serving test/app.rc as app "fake"
+# and registered with uxd, its window numbered winid. The author's
+# view of its tree is $out/ui.winid; its stderr is $out/app.winid.
 fn startapp {
-	$fakeapp -r -w $1 >[2]$out/app.$1 &
+	# an app restarted on the same window: its old mount is dead
+	unmount $out/ui.$1 >[2]/dev/null
+	mkdir -p $out/ui.$1
+	status=()
+	uxheadless=1 uxwinbase=`{echo $1-1 | hoc} \
+		$out/uxkit -d -n fake -m $out/ui.$1 rc test/app.rc >[2]$out/app.$1 &
 }
 
-# quit every registered fakeapp
+# quit every app startapp started
 fn killapps {
-	for(f in /mnt/ux/apps/*/fakectl)
+	for(f in $out/ui.*/ctl)
 		if(test -e $f)
 			echo quit >$f >[2]/dev/null
+	status=()
+}
+
+# staticapp name [version]: a directory that looks like a uitree tree
+# (version, and a window main holding an input card, sensitive), posted
+# by srvfs as /srv/ux.$user.$pid.name for registering by hand
+fn staticapp {
+	d=$out/static.$1
+	mkdir -p $d/win/main/card
+	v=$2
+	if(~ $#v 0)
+		v='uitree 1.0'
+	echo $v >$d/version
+	echo div main >$d/win/main/tree
+	echo input card sensitive >$d/win/main/card/tree
+	echo input >$d/win/main/card/type
+	echo 1234 >$d/win/main/card/value
+	srvfs ux.$user.$pid.$1 $d
 }
 
 fn cleanup {

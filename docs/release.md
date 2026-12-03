@@ -26,8 +26,9 @@ in 13 binaries, including the two end-to-end tests below).
 **Since this check**, libux moved to uitree's node tree
 ([protocols/uitree.md](protocols/uitree.md), progrium/9ux#25), and the
 tests for criteria 4 and 8 moved with it: `libux/test` and the e2e demo
-read and drive `win/main/...` nodes, and `uxd/test/uitree.rc` checks
-uxd's rights, here-values and redaction on a uitree tree. #25 ran every
+read and drive `win/main/...` nodes, and `uxd/test` checks uxd's
+rights, grants, here-values and redaction on uitree trees (uxd has
+since dropped the older tree altogether). #25 ran every
 layer of `scripts/test.sh` green; the table above hasn't been re-run as
 a whole since.
 ## The end-to-end demo

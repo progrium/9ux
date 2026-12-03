@@ -1,5 +1,5 @@
 /*
- * The console control (ux.md, console): a shell window's text. What
+ * The console control (libux/types/console): a shell window's text. What
  * the app writes is output, kept before the output point (qh); what a
  * person types goes after it, and is sent, a line at a time, when it
  * ends in a newline. Text is drawn in the body font, word-wrapped to
