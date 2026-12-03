@@ -7,7 +7,7 @@
     "dev:mock": "wrangler dev -c wrangler.mock.jsonc",
     "deploy": "wrangler deploy"
   },
-  "devDependencies": {
-    "wrangler": "^4.155.0"
+  "dependencies": {
+    "wrangler": "^4.170.0"
   }
 }

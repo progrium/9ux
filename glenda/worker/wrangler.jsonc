@@ -24,9 +24,9 @@
   "vars": {
     // The pages allowed to call this API: exact origins (scheme://host[:port],
     // no path), separated by commas. Empty refuses everything.
-    "ALLOWED_ORIGINS": "https://your-page.example",
+    "ALLOWED_ORIGINS": "https://progrium.github.io",
     "MODEL": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
-    "ALLOWED_TOOLS": "read,bash,edit,write",
+    "ALLOWED_TOOLS": "read,bash,rc,edit,write",
     "ALLOW_REASONING": "0",
     "MAX_OUTPUT_TOKENS": "4096",
     "MAX_BODY_BYTES": "262144",

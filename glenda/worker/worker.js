@@ -37,7 +37,7 @@ import { mockStream } from './mock.js';
 
 const DEFAULTS = {
   MODEL: '@cf/deepseek-ai/deepseek-v4.1-flash-1017',
-  ALLOWED_TOOLS: 'read,rc,edit,write',
+  ALLOWED_TOOLS: 'read,bash,edit,write',
   ALLOWED_ORIGINS: '',
   ALLOW_REASONING: '0',
   MAX_OUTPUT_TOKENS: 4096,
