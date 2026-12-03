@@ -1,0 +1,21 @@
+#!/bin/rc
+# boot.rc's -x for the Glenda demo (glenda/boot.rc): run by session.rc
+# inside rio once Desktop is up, it opens Glenda in a Run Command window
+# and waits until it's there. Beside the home folder on a wide screen,
+# under it on a narrow one, and the whole screen on a small one
+# (session.rc's $small, from -s).
+fn say { echo 9ux: $* >/dev/cons }
+say starting Glenda
+s=`{read -c 60 /dev/screen}
+w=$s(4)
+h=$s(5)
+if(! ~ $#small 0)
+	r=(0 24 $w $h)
+if not if(test $w -ge 1180)
+	r=(580 60 `{echo $w - 110 | hoc} `{echo $h - 40 | hoc})
+if not
+	r=(40 `{echo $h / 2 | hoc} `{echo $w - 110 | hoc} `{echo $h - 20 | hoc})
+window -m -r $r rc /9ux/glenda/apps/Glenda
+for(i in `{seq 1 300})
+	if(! ls -p /mnt/ux/apps | grep -s '^runcmd-')
+		sleep 0.1

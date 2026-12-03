@@ -9,7 +9,7 @@ H9_REV=d61daafae6e772c23359606511d33cd0c01ad6db
 # h9 for the website's live demo (scripts/web.sh): its browser host,
 # with graphics on a canvas (hyper9's design/browser-gfx.md), and
 # createMachine's _put, which site/progrium.html adds files with.
-H9_WEB_REV=d6b33c84608ab97cf7ef80adb9626c9684fa1afa
+H9_WEB_REV=d61daafae6e772c23359606511d33cd0c01ad6db
 
 # 9front release: must match h9's NINEFRONT_RELEASE and rio/UPSTREAM.
 NINEFRONT_RELEASE=11952

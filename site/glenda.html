@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glenda on 9/UX</title>
+<link rel="icon" href="data:,">
+<!-- Glenda, a coding agent, in a Run Command window on the 9/UX desktop,
+     all in this tab: the live demo (demo/, scripts/web.sh) with
+     glenda/boot.rc as its session. Not linked from the project page.
+
+     The machine stacks demo/glenda.h9a (Glenda, her home and her
+     documents) over demo/root.h9a, puts demo/linux.h9a on #L for Glenda,
+     who is a Linux program, and mounts a /net that this page serves
+     (demo/net9p.js). Her only connection out is to 10.0.2.2:80, and the
+     only request it answers is /v1/chat/completions, which the page
+     sends to the glenda-api Worker (glenda/worker) with its session
+     token. So the model is the one thing that runs elsewhere.
+
+     ?api=URL uses another glenda-api Worker, such as a local one
+     (node glenda/worker/mock-server.mjs, or npm run dev:mock).
+     ?autostart starts without the click. ?debug shows the machine's
+     console under the screen. ?memory=SIZE is h9's --memory, ?jit=off
+     runs h86's interpreter alone, and ?scale=N draws N device pixels per
+     screen pixel. -->
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #e9e6df;
+    --ink: #1b1b1b;
+    --muted: #5d5a54;
+    --line: #1b1b1b;
+    --paper: #fffdf8;
+    --teal: #5f8f8f;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem clamp(0.5rem, 2vw, 1.25rem);
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.4 "Lucida Grande", "Lucida Sans Unicode", Geneva, Verdana, sans-serif;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem 1.5rem; }
+  h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+  header p { margin: 0.1rem 0 0; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 0.75rem; }
+  #status { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  #status.error { color: #8a2c0d; }
+  button {
+    font: inherit; font-weight: 700; padding: 0.3rem 0.9rem;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--paper); color: var(--ink);
+    box-shadow: 1px 1px 0 var(--line); cursor: pointer;
+  }
+  button:active { transform: translate(1px, 1px); box-shadow: none; }
+  button:disabled { opacity: 0.55; cursor: default; }
+  button:focus-visible, summary:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid #2a5fd0; outline-offset: 2px; }
+  #start .size { font-weight: 400; margin-left: 0.3em; }
+  #turnstile:empty { display: none; }
+  #stage {
+    position: relative; flex: 1 1 auto; min-height: 22rem;
+    border: 1px solid var(--line); box-shadow: 2px 2px 0 var(--line);
+    background: var(--teal); overflow: hidden;
+  }
+  #screen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #cover {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 1rem; text-align: center; color: #fff; font-size: 1.05rem; text-shadow: 0 1px 2px #000; pointer-events: none;
+  }
+  #cover[hidden] { display: none; }
+  #cover p { margin: 0; }
+  footer { color: var(--muted); font-size: 0.9rem; }
+  footer p { margin: 0; }
+  footer ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+  footer a { color: var(--ink); }
+  summary { cursor: pointer; width: fit-content; margin-top: 0.25rem; }
+  #log {
+    margin: 0.4rem 0 0; max-height: 8em; overflow: auto; padding: 0.3rem 0.5rem;
+    background: var(--paper); border: 1px solid var(--line); color: var(--ink);
+    font: 12px/1.3 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap;
+  }
+  @media (max-width: 44rem) { .keys { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <h1>Glenda on 9/UX</h1>
+    <p>A coding agent on a Plan 9 desktop, all inside this page. Only the model runs elsewhere.</p>
+  </div>
+  <div class="controls">
+    <span id="status" role="status" aria-live="polite">Not started.</span>
+    <button id="start" type="button">Start <span class="size">about 45 MB</span></button>
+    <button id="restart" type="button" hidden>Restart</button>
+  </div>
+</header>
+
+<div id="turnstile"></div>
+
+<main id="stage">
+  <canvas id="screen" tabindex="0" aria-label="The 9/UX desktop"></canvas>
+  <div id="cover">
+    <p id="cover-text">The desktop starts here.</p>
+  </div>
+</main>
+
+<footer>
+  <p class="keys">Click the desktop to type. Right-click is mouse button 3; Alt-click is button 2.
+  Glenda's window is a terminal: type a request and press Enter; Delete interrupts her.</p>
+  <details>
+    <summary>What is running here</summary>
+    <ul>
+      <li><a href="./">9/UX</a>, a Macintosh-style desktop for 9front, compiled for 386.</li>
+      <li><a href="https://github.com/progrium/hyper9" rel="noopener">hyper9</a> runs it in a Web Worker: 9front's own programs, and Linux programs beside them, with no VM and no server.</li>
+      <li>Glenda is a small agent on the Go port of <a href="https://github.com/sky-valley/pi" rel="noopener">pi</a>, a Linux program in the same machine, in 9/UX's Run Command window. She works in rc, Plan 9's shell, reads and drives the desktop through its files, and has 9/UX's documents on hand.</li>
+      <li>The model is <span id="model">DeepSeek V4.1 Flash</span> on Cloudflare Workers AI, reached through this page only. Each session has a limited number of requests.</li>
+      <li>Files live in memory and are gone when you reload.</li>
+    </ul>
+  </details>
+  <pre id="log" hidden></pre>
+</footer>
+
+<script type="module">
+import { createMachine, haveJSPI } from './demo/h9-web.js';
+import { serveNet } from './demo/net9p.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+// The glenda-api Worker: the model, behind a session token it issues to
+// the pages it lists (glenda/worker/README.md).
+const API = (params.get('api') ?? 'https://glenda-api.proteco.workers.dev').replace(/\/+$/, '');
+const statusEl = $('status');
+const startBtn = $('start');
+const restartBtn = $('restart');
+const cover = $('cover');
+const coverText = $('cover-text');
+const log = $('log');
+const canvas = $('screen');
+
+function status(text, error = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle('error', error);
+}
+
+function coverSay(text) {
+  coverText.textContent = text;
+  cover.hidden = false;
+}
+
+let config = { turnstileSiteKey: null };
+let token = null;
+
+// The machine's console. Lines that start "9ux: " are the session's
+// progress (web/boot.rc, web/session.rc and glenda/start.rc), shown over
+// the screen until "9ux: ready". Anything else is shown below the screen
+// with ?debug.
+const dec = new TextDecoder();
+const consoleLines = [];
+let pending = '';
+function onConsole(bytes) {
+  pending += dec.decode(bytes, { stream: true });
+  let i;
+  while ((i = pending.indexOf('\n')) >= 0) {
+    const line = pending.slice(0, i);
+    pending = pending.slice(i + 1);
+    consoleLines.push(line);
+    const p = line.match(/^9ux: (.*)/);
+    if (p?.[1] === 'ready') {
+      cover.hidden = true;
+      status('Running.');
+    } else if (p) {
+      coverSay(`${p[1][0].toUpperCase()}${p[1].slice(1)}…`);
+    } else if (params.has('debug')) {
+      log.hidden = false;
+      log.textContent += line + '\n';
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+}
+
+// Turnstile, when the Worker is configured with it: the session is only
+// issued for a token from the widget on this page.
+let turnstileLoading = null;
+function turnstileToken(sitekey) {
+  turnstileLoading ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('could not load the browser check'));
+    document.head.append(s);
+  });
+  return turnstileLoading.then(() => new Promise((resolve, reject) => {
+    const box = $('turnstile');
+    box.replaceChildren();
+    window.turnstile.render(box, {
+      sitekey,
+      callback: (t) => { box.replaceChildren(); resolve(t); },
+      'error-callback': () => reject(new Error('the browser check failed')),
+    });
+  }));
+}
+
+async function openSession() {
+  const turnstile = config.turnstileSiteKey ? await turnstileToken(config.turnstileSiteKey) : undefined;
+  const r = await fetch(`${API}/api/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ turnstile }),
+    cache: 'no-store',
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => null);
+    throw new Error(e?.error?.message ?? `could not open a session (${r.status})`);
+  }
+  token = (await r.json()).token;
+}
+
+// Glenda's HTTP requests, from the machine's /net (net9p.js). Only the
+// model endpoint is forwarded, with this page's session token; the
+// Authorization header she sends is a placeholder and is dropped.
+async function handle(req, signal) {
+  if (req.path !== '/v1/chat/completions' || req.method !== 'POST') return new Response('not found\n', { status: 404 });
+  const send = () => fetch(`${API}${req.path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: req.body,
+    cache: 'no-store',
+    signal,
+  });
+  let res = await send();
+  if (res.status === 401) {
+    // The session ran out, or the network changed. One quiet retry.
+    await openSession();
+    res = await send();
+  }
+  const left = res.headers.get('x-session-requests-left');
+  if (left !== null) status(`Running. ${left} model request${left === '1' ? '' : 's'} left.`);
+  return res;
+}
+
+// Fetches the big files once so the browser has them cached and the wait
+// has a number on it; hyper9's Worker then revalidates and reuses them.
+async function preload(files) {
+  let got = 0;
+  const show = () => coverSay(`Downloading the machine: ${(got / 1048576).toFixed(1)} MB`);
+  await Promise.all(files.map(async (f) => {
+    const r = await fetch(f, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${f}: ${r.status}`);
+    const reader = r.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      got += value.length;
+      show();
+    }
+  }));
+}
+
+let machine = null;
+
+async function start() {
+  startBtn.disabled = true;
+  try {
+    if (!haveJSPI || typeof OffscreenCanvas === 'undefined') {
+      throw new Error("This browser can't run the machine: it needs WebAssembly JSPI and OffscreenCanvas, which current Chrome and Edge have.");
+    }
+    status('Opening a session…');
+    const c = await fetch(`${API}/api/config`, { cache: 'no-store' });
+    if (!c.ok) throw new Error(`the model's API answered ${c.status}`);
+    config = await c.json();
+    if (config.model) $('model').textContent = config.mock ? 'a local mock' : config.model;
+    await openSession();
+    await preload(['demo/h9.wasm', 'demo/root.h9a', 'demo/glenda.h9a', 'demo/linux.h9a']);
+    coverSay('Starting the machine…');
+    status('Starting…');
+
+    const { port1, port2 } = new MessageChannel();
+    serveNet(port1, { handle });
+    // WebKit gets less memory and no JIT, as on the other demo pages.
+    const ua = navigator.userAgent;
+    const webkit = /AppleWebKit/.test(ua) && !/Chrome\/|Chromium\//.test(ua);
+    const jit = params.get('jit') ?? (webkit ? 'off' : 'on');
+    machine = await createMachine({
+      arch: '386',
+      memory: params.get('memory') ?? (webkit ? '128M' : undefined),
+      env: jit === 'off' ? { H9_JIT_HOT: '4294967295' } : undefined,
+      // The 9front root with 9/UX at /9ux, and over it Glenda's files;
+      // the Linux tree for her on #L; and this page's /net.
+      mounts: [
+        { archive: 'demo/root.h9a', dst: '/' },
+        { archive: 'demo/glenda.h9a', dst: '/' },
+        { archive: 'demo/linux.h9a', dst: '#L' },
+        { port: 'net', dst: '/net' },
+      ],
+      ports: { net: port2 },
+      gfx: { canvas, scale: Number(params.get('scale') ?? 1) },
+      terminal: { write: onConsole },
+    });
+    startBtn.hidden = true;
+    restartBtn.hidden = false;
+    canvas.focus();
+    // A small screen (a phone's): Glenda's window takes the screen.
+    const small = canvas.clientWidth < 640 || canvas.clientHeight < 480;
+    // With a Linux tree mounted, the program h9 starts is named by its
+    // path in the Linux view, where the 9front root is /9. rc itself, and
+    // the script it is given, are on the 9front side.
+    const code = await machine.run(['/9/bin/rc', '/9ux/glenda/boot.rc', ...(params.has('debug') ? ['-d'] : []), ...(small ? ['-s'] : [])]);
+    machine = null;
+    coverSay(`The machine stopped${code ? ` (status ${code})` : ''}. Restart to run it again.`);
+    status('Stopped.');
+  } catch (e) {
+    machine = null;
+    status(e?.message ?? String(e), true);
+    coverSay('The machine could not start.');
+    startBtn.hidden = false;
+    startBtn.disabled = false;
+  }
+}
+
+startBtn.onclick = start;
+restartBtn.onclick = () => location.reload();
+// For test/web/glenda.mjs.
+globalThis.__demo = { consoleLines, get running() { return machine !== null; } };
+if (params.has('autostart')) start();
+</script>
+</body>
+</html>

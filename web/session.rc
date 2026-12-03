@@ -10,8 +10,12 @@ rfork e
 debug=()
 small=()
 vol=home
+start=()
 while(! ~ $#* 0){
 	switch($1){
+	case -x
+		start=$2
+		shift
 	case -d
 		debug=-d
 	case -s
@@ -51,6 +55,10 @@ if(~ $#small 0){
 		if(! test -e $f/win/folder-1)
 			sleep 0.1
 }
+
+# boot.rc's -x: whatever the session adds, such as Glenda's window.
+if(~ $#start 1)
+	rc $start
 
 say ready
 

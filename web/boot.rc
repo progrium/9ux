@@ -15,7 +15,7 @@
 # page's machine is 386 and has no $objtype, so that's the default, and
 # $O, the compiler letter in the binaries' names, follows $objtype.
 #
-#	rc boot.rc [-d] [-s] [-v name] [-h dir]
+#	rc boot.rc [-d] [-s] [-v name] [-h dir] [-a dir] [-x script]
 #
 # -d (the page's ?debug) has session.rc print what it started; -s (a
 # small screen, such as a phone's) has it leave the home folder closed,
@@ -30,16 +30,27 @@
 # session whose files should last (scripts/run.sh -p, which the
 # Raspberry Pi kiosk in docs/pi.md uses). An empty dir gets a copy of
 # web/home's files first, so Desktop has something to show.
+#
+# -a dir is the Applications volume in place of web/apps, and -x script
+# an rc script session.rc runs once the desktop is up, before ready.
+# The Glenda demo (glenda/boot.rc) uses -h, -a and -x.
 flags=()
 vol=()
 homedir=()
-while(~ $1 -d -s -v -h){
+appsdir=/9ux/web/apps
+while(~ $1 -d -s -v -h -a -x){
 	switch($1){
 	case -v
 		vol=$2
 		shift
 	case -h
 		homedir=$2
+		shift
+	case -a
+		appsdir=$2
+		shift
+	case -x
+		flags=($flags -x $2)
 		shift
 	case *
 		flags=($flags $1)
@@ -90,7 +101,18 @@ if not
 	bind -c /9ux/web/home $home
 cd $home
 t=/tmp/9ux
-mkdir -p $t/sys $t/apps $t/user $t/lib
+mkdir -p $t/sys $t/apps $t/user $t/lib $t/bin
+# Commands from the tree, for every window: uxkit, which runs an rc
+# script as a 9/UX app (glenda/doc/apps.md), and runcmd, Run Command.
+fn tool {
+	if(test -x $2)
+		echo '#!/bin/rc
+resfs=/9ux/resfs/'$O'.resfs uxsysres=/9ux/assets/gen/system.rsrc exec '$2' $*' >$t/bin/$1
+}
+tool uxkit /9ux/uxkit/$O.out
+tool runcmd /9ux/apps/runcmd/$O.out
+chmod +x $t/bin/* >[2]/dev/null
+bind -a $t/bin /bin
 # The services' mount points: the page's archive has them (web/root.list),
 # but a 9front root from the release doesn't.
 for(m in plumb ux meta res clip)
@@ -106,7 +128,7 @@ for(m in plumb ux meta res clip)
 # Two volumes on the desktop: the home folder, and Applications, whose
 # programs (web/apps) Desktop launches on a double-click.
 echo 'volume=home path='$home' icon=disk desktop=yes
-volume=Applications path=/9ux/web/apps icon=disk desktop=yes' >$t/user/meta.ndb
+volume=Applications path='$appsdir' icon=disk desktop=yes' >$t/user/meta.ndb
 # -v: a third volume, once the page has filled its folder.
 if(~ $#vol 1){
 	say fetching $vol

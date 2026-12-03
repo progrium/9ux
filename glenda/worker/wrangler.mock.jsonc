@@ -26,7 +26,7 @@
     "MOCK_AI": "1",
     "ALLOWED_ORIGINS": "http://localhost:8788,http://127.0.0.1:8788",
     "MODEL": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
-    "ALLOWED_TOOLS": "read,bash,edit,write",
+    "ALLOWED_TOOLS": "read,rc,edit,write",
     "ALLOW_REASONING": "0",
     "MAX_OUTPUT_TOKENS": "4096",
     "MAX_BODY_BYTES": "262144",

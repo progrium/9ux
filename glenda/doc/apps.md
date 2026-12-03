@@ -1,0 +1,107 @@
+# Writing a 9/UX app in rc
+
+There's no compiler in this system, but an app can be written as an rc
+script. `uxkit` is a uitree host: it serves an empty node tree at `$ui`
+(mounted at `/mnt/ui`), runs your script, and with `-d` draws the tree
+in its window with libux's controls. The script makes the window by
+writing to `$ui/ctl`, then reads `$ui/events` and answers what a person
+does. Everything a C app can show, the script can, and the app's tree
+appears under `/mnt/ux/apps/NAME-N` like any other app's.
+
+The example to start from is the To Do app, `/usr/glenda/todo/todo.rc`.
+Others, each a whole app: `/9ux/test/uxkit/demo.rc` (a mail screen with
+svg icons and styled text), `form.rc` (fields, a list, a table and a
+confirm dialog), `widgets.rc` and `tools.rc`. The reference is
+`/9ux/docs/protocols/uitree.md`; each node type's props, verbs and
+events are in its spec, `/mnt/ux/apps/APPID/types/TYPE/spec`.
+
+## Running one
+
+    window -m -r 300 80 700 520 uxkit -d rc /usr/glenda/todo/todo.rc
+
+`window -m` gives it a new window in this namespace (plain `window`
+hangs when run from Run Command), and `-r x0 y0 x1 y1` places it.
+uxkit names the app after the script: `todo.rc` is `todo-1` in
+`/mnt/ux/apps`. To change an app, edit the script, close the app's
+window (`echo close >/mnt/ux/apps/todo-1/win/main/ctl`, or `quit` on
+the app's own ctl) and start it again.
+
+When something goes wrong, the app's `trace` file lists the last ctl
+lines and what each did, and a failing write's error names the line.
+uxkit's own errors go to the window's standard error, so start it with
+`>[2]/tmp/todo.err` to keep them.
+
+## The window
+
+    r=$ui/win/main
+    echo window main 'title=''To Do''' 'size=360,420' >$ui/ctl
+    echo 'set . : v-flex size-full p=10 gap=8 bg=background
+    new text title text=''Things to do'' : text-lg font-bold
+    new div add : h-flex items-center gap=6
+    new input add/what tag=what placeholder=''Something to do'' : flex-1
+    new button add/go tag=add label=Add' >$r/ctl
+
+- `window NAME props` on `$ui/ctl` makes (or, the first time, claims)
+  a window. The first one is `main`.
+- `new TYPE PATH prop=value... : style` makes a node. PATH is relative
+  to the node whose `ctl` you write, and the parent must exist. A
+  node's directory is its PATH: `$r/add/what/value` is that input's text.
+- `set PATH prop=value... : style` changes one. `delete PATH` removes
+  one and everything under it.
+- Several lines in one write happen together, or not at all.
+- Quoting: the whole line is one rc word in single quotes, so a quote
+  meant for uitree is doubled: `text=''Things to do''` reaches uitree as
+  `text='Things to do'`.
+
+**Types** you'll use: `div` (a box for layout), `text`, `button`,
+`input`, `textarea`, `checkbox`, `switch`, `select`, `slider`, `list`,
+`table`, `tabs` with `tab`, `styled-text`, `svg`, `spacer`,
+`alert-dialog`. `ls /mnt/ux/apps/todo-1/types` lists them all.
+
+**Style words** are flexbox and design tokens, as in Tailwind: `h-flex`,
+`v-flex`, `flex-1`, `items-center`, `justify-end`, `gap=8`, `p=10`,
+`w=176`, `h=96`, `size-full`, `border-1`, `border-color=border`,
+`bg=background`, `bg=muted`, `bg=accent`, `text-sm`, `text-lg`,
+`text-xl`, `font-bold`, `text-color=primary`. `cat $ui/style/words` lists
+every word the host takes.
+
+**Props as files.** Text-like props are files: write `$r/title/text`
+to change a label's text, read `$r/add/what/value` to get an input's.
+A list's `items` file is one `ID<TAB>label` line per item.
+
+## Events
+
+    cat $ui/events | while(l=`{read}){
+        switch($l(1)){
+        case click
+            switch($l(2)){
+            case add
+                add
+            }
+        case submit
+            add
+        case change
+            if(~ $l(2) done) count
+        }
+    }
+
+A line is `EVENT TAG PATH attrs... seq=N`, so `$l(1)` is the event and
+`$l(2)` the node's tag (set with `tag=`; a node without one reports its
+nearest tagged ancestor's). Read through `cat`, which keeps each message
+whole. Buttons send `click`; inputs send `change` as you type and
+`submit` on Return; checkboxes, switches and selects send `change` with
+`value=`. A div reports clicks if it's made with `on=click`.
+
+The same events reach `/mnt/ux/apps/todo-1/events`, and a `click` written
+there (`echo click >.../win/main/add/go/ctl`) is the same event as a
+person's, with `via=ctl`.
+
+## Things to know
+
+- uxd lets other programs `set` and click, but not `new` or `delete`:
+  only the app itself changes its own shape. So to add a feature, edit
+  the script, not the running tree.
+- A node's `bounds` file says where it was laid out, which helps when
+  a layout looks wrong.
+- The app's working directory is wherever it was started; `todo.rc`
+  finds its own directory with `basename -d $0`.

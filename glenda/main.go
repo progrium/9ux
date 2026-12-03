@@ -1,15 +1,18 @@
-// Command glenda is a small coding-agent CLI built on the Go port of pi
-// (github.com/sky-valley/pi), for running inside hyper9 in a browser tab,
-// in a 9/UX Run Command window.
+// Command glenda is a small coding agent built on the Go port of pi
+// (github.com/sky-valley/pi), made to run in a 9/UX Run Command window
+// under h9: in a browser tab on the 9/UX website's glenda.html, or on a
+// host with scripts/glenda.sh.
 //
-// It is cmd/pi with three things fixed. The provider: one model, served by
-// the page's own origin. The program dials GLENDA_BASE_URL (http://10.0.2.2/v1
-// by default), an address the page answers by calling the Worker's
-// /v1/chat/completions with the page's session cookie, so there is no API
-// key in here. The system prompt: prompt.md, which tells the model it is a
-// Linux program on h9 beside a 9front system, how rc differs from sh, and
-// how 9/UX's files drive the desktop. And PATH, which gets 9front's
-// programs after BusyBox's.
+// She is a Linux program, because that is what Go builds for h9, but she
+// works in the 9front system beside her: her shell is rc (the rc tool, in
+// place of pi's bash), and her file tools take 9front paths (tools.go).
+// What she knows about the system is prompt.md, and the documents in
+// /9ux/docs and /9ux/glenda/doc, which she reads as she needs them.
+//
+// The model is one model, DeepSeek V4.1 Flash on Workers AI, at
+// GLENDA_BASE_URL (http://10.0.2.2/v1 by default), an address the page
+// answers by calling the glenda-api Worker with its own session, so there
+// is no key in here. auth.go has the ways to reach a model outside a page.
 //
 // Usage:
 //
@@ -64,6 +67,18 @@ func env(name, def string) string {
 	return def
 }
 
+// baseURL is the OpenAI-style API's: GLENDA_BASE_URL, or the Worker's
+// when GLENDA_API names one (auth.go), or the page's.
+func baseURL() string {
+	if u := env("GLENDA_BASE_URL", ""); u != "" {
+		return u
+	}
+	if api := env("GLENDA_API", ""); api != "" {
+		return strings.TrimRight(api, "/") + "/v1"
+	}
+	return defaultBaseURL
+}
+
 func envInt(name string, def int) int {
 	if n, err := strconv.Atoi(os.Getenv(name)); err == nil && n > 0 {
 		return n
@@ -90,7 +105,7 @@ func workerModel() *ai.Model {
 		Name:      "DeepSeek V4.1 Flash (Workers AI, via this page)",
 		Api:       "openai-completions",
 		Provider:  provider,
-		BaseURL:   env("GLENDA_BASE_URL", defaultBaseURL),
+		BaseURL:   baseURL(),
 		Reasoning: true,
 		ThinkingLevelMap: ai.ThinkingLevelMap{
 			"minimal": nil, "low": nil, "medium": nil, "high": &high, "max": &max,
@@ -103,6 +118,7 @@ func workerModel() *ai.Model {
 }
 
 func main() {
+	execRC()
 	var system, cwd, think string
 	var prompt []string
 	args := os.Args[1:]
@@ -122,7 +138,7 @@ func main() {
 		case "--think":
 			think = next()
 		case "-h", "--help":
-			fmt.Print("glenda - a coding agent in your browser tab (the Go port of pi, on h9)\n\n" +
+			fmt.Print("glenda - a coding agent for 9/UX (the Go port of pi, on h9)\n\n" +
 				"  glenda                 interactive REPL\n" +
 				"  glenda \"your prompt\"   run one prompt and exit\n\n" +
 				"Flags: --system TEXT, -C DIR, --think off|high|max\n")
@@ -131,16 +147,20 @@ func main() {
 			prompt = append(prompt, a)
 		}
 	}
+	v, err := findView()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "glenda: %v\n", err)
+		exit(1)
+	}
+	// -C takes a 9front path, as everything else she's given does.
 	if cwd == "" {
 		cwd, _ = os.Getwd()
+	} else {
+		cwd = v.local(cwd)
 	}
 	if system == "" {
 		system = systemPrompt
 	}
-	// The bash tool's shell is BusyBox sh, found on PATH. 9front's programs
-	// go after BusyBox's, so `rc`, `window` and `plumb` run by name and `ls`
-	// stays BusyBox's.
-	os.Setenv("PATH", "/bin:/9/bin")
 
 	// One conversation per request: the page's /net is not real TCP, so
 	// there is nothing to save by keeping a connection open, and each close
@@ -150,21 +170,41 @@ func main() {
 		t.DisableKeepAlives = true
 	}
 
+	a, err := newAuth()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "glenda: %v\n", err)
+		exit(1)
+	}
 	model := workerModel()
 	ai.RegisterModel(model)
 	maxTokens := model.MaxTokens
-	// The adapter wants a key or an Authorization header before it will send
-	// anything. The page drops this header; the session cookie is the auth.
-	placeholder := "Bearer page-session"
+
+	var tools []agent.AgentTool
+	for _, name := range []string{"read", "rc", "edit", "write"} {
+		if name == "rc" {
+			tools = append(tools, v.rcTool(cwd))
+			continue
+		}
+		t, err := v.fileTool(name, cwd)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "glenda: %v\n", err)
+			exit(1)
+		}
+		tools = append(tools, t)
+	}
 	sess, err := coding.NewSession(coding.SessionOptions{
-		Model:         model,
-		Cwd:           cwd,
+		Model: model,
+		// The working directory the prompt names is the 9front one; the
+		// tools have this process's.
+		Cwd:           v.nineDir(cwd),
+		Tools:         tools,
 		SystemPrompt:  system,
 		ThinkingLevel: agent.ThinkingLevel(think),
 		Compaction:    coding.DefaultCompactionSettings(),
 		MaxTokens:     &maxTokens,
 		MaxRetries:    1,
-		Headers:       ai.ProviderHeaders{"Authorization": &placeholder},
+		Headers:       a.headers,
+		OnResponse:    a.onResponse,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "glenda: %v\n", err)
@@ -175,6 +215,10 @@ func main() {
 	defer stop()
 
 	if len(prompt) > 0 {
+		if err := a.fresh(); err != nil {
+			fmt.Fprintf(os.Stderr, "glenda: %v\n", err)
+			exit(1)
+		}
 		_, err := sess.RunPrint(ctx, os.Stdout, strings.Join(prompt, " "))
 		fmt.Println()
 		if err != nil {
@@ -183,13 +227,12 @@ func main() {
 		}
 		exit(0)
 	}
-	repl(sess, model)
+	repl(sess, model, a)
 	exit(0)
 }
 
-func repl(sess *coding.Session, model *ai.Model) {
-	fmt.Printf("\033[1mglenda\033[0m · %s\n", model.ID)
-	fmt.Printf("in %s (to Plan 9, %s)\n", sess.Cwd, strings.TrimPrefix(sess.Cwd, "/9"))
+func repl(sess *coding.Session, model *ai.Model, a *auth) {
+	fmt.Printf("\033[1mglenda\033[0m · %s · in %s\n", model.ID, sess.Cwd)
 	fmt.Println("Type a request. /help lists commands, Delete stops a reply, /quit leaves for rc.")
 	in := bufio.NewReader(os.Stdin)
 	for {
@@ -229,6 +272,10 @@ func repl(sess *coding.Session, model *ai.Model) {
 		}
 		// An interrupt (Delete in a 9/UX window, Ctrl-C on a Unix terminal)
 		// stops this reply and returns to the prompt.
+		if err := a.fresh(); err != nil {
+			fmt.Fprintf(os.Stderr, "\033[31m%v\033[0m\n", err)
+			continue
+		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		_, err = sess.RunPrint(ctx, os.Stdout, line)
 		stop()

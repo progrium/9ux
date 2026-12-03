@@ -18,7 +18,13 @@ Optional secrets, as before: `SESSION_SECRET`, `TURNSTILE_SECRET_KEY` (with the
 `TURNSTILE_SITE_KEY` var), `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`.
 
 `npm run dev:mock` runs it locally with the mock model, for a page on
-`http://localhost:8788`.
+`http://localhost:8788`. Without wrangler, `node mock-server.mjs [port]`
+serves the same API with the mock model (`mock.js`) and open CORS; the
+browser test `test/web/glenda.mjs` and `scripts/glenda.sh --mock` use it.
+
+`ALLOWED_TOOLS` names the tools a request may offer the model. Glenda's
+are `read,rc,edit,write`: her shell tool is `rc`, 9front's shell, not
+`bash`.
 
 ## What changed from the combined Worker
 
