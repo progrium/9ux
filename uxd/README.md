@@ -12,7 +12,6 @@ application's own 9P server keep working if `uxd` restarts.
 Design: [§5](../docs/design.md#5-toolbox-libux-native-9p-visible-ui),
 [§8](../docs/design.md#8-services-and-interfaces),
 [§9](../docs/design.md#9-security-and-reliability).
-Plan: [Phase 2](../docs/plan.md#phase-2-9p-toolbox).
 
 ## Running
 

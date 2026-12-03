@@ -11,7 +11,6 @@ file server actually supports and report honestly when it doesn't; and
 documents open through the plumber.
 
 Design: [§4 Desktop](../docs/design.md#4-desktop).
-Plan: [Phase 3](../docs/plan.md#phase-3-desktop-mvp).
 
 ## Core library (`libdcore`)
 

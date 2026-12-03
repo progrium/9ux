@@ -146,14 +146,11 @@ write each kind is in [docs/testing.md](docs/testing.md).
 ```text
 docs/
     design.md          the 9/UX design, with the v0.1 acceptance criteria
-    plan.md            phased development plan
-    workplan.md        the plan split into parallel workstreams
     release.md         v0.1 acceptance results, the end-to-end demo, open issues
     development.md     environment, build, and run with h9
     testing.md         the test layers and how to write each kind
     vm.md              the 9front VM, for checks h9 can't stand in for
     h9-needs.md        gaps found in h9, with workarounds here
-    spike-uitree.md    how libux came to serve uitree, step by step
     protocols/         every 9P interface between components (uitree.md: the app tree)
     images/            screenshots
 rio/                   rio fork (stock 9front rio 11952, plus 9/UX commits)

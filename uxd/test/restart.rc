@@ -1,7 +1,7 @@
 #!/bin/rc
 # Restarts: uxd restarting loses no app state, apps register again
 # with their old IDs, grants survive; an app restarting comes back
-# (ux.md, Registration with uxd; workplan acceptance criterion 8).
+# (ux.md, Registration with uxd; v0.1 acceptance criterion 8).
 rfork ne
 suite=restart
 . ../test/fakes/test/lib.rc

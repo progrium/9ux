@@ -428,13 +428,11 @@ Where it's tested:
   which uxkit draws as plain divs.
 - `theme/tokens` for the dark theme.
 - Sending `libux/types/` upstream.
-- Removing ux.md's app half from uxd, once fakeapp is the only ux.md
-  app left (it is now: every real app is a uitree host).
 
 ## History
 
-[spike-uitree.md](../spike-uitree.md) is the record of how 9/UX got
-here: the layout, svg and styled-text spike, uxkit and the conformance
-suite, uxd's step 3, and libux's step 4 (progrium/9ux#25). Before that,
-libux served [ux.md](ux.md)'s `windows/N/controls/ID` tree, which uxd
-still accepts from fakeapp.
+libux took on uitree in progrium/9ux#25: a spike of flexbox layout,
+`svg` and `styled-text` on libdraw, then uxkit and the conformance
+suite, uxd taking uitree apps, and libux's own tree moved over. Before
+that, libux served ux.md's older `windows/N/controls/ID` tree; uxd took
+both until every app had moved, and now takes only uitree's.

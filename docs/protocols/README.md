@@ -17,8 +17,7 @@ the real server exists.
 | [res.md](res.md) | resfs | libux, Desktop | `/mnt/res` |
 | [clip.md](clip.md) | clipd | libux, any program | `/mnt/clip` |
 
-`rio.md`, `meta.md` and `res.md` are written by the streams that own those
-servers (see [workplan.md](../workplan.md#ownership)). This file holds
+Each protocol document is kept by the component that serves it. This file holds
 the conventions all of them share. A protocol document may tighten a
 rule here, but it says so where it does.
 

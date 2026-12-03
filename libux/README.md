@@ -26,7 +26,6 @@ file-chooser, plus div, svg, styled-text, select, radio-group, slider,
 switch, tabs and canvas for the spike's controls.
 
 Design: [§5 Toolbox](../docs/design.md#5-toolbox-libux-native-9p-visible-ui).
-Plan: [Phase 2](../docs/plan.md#phase-2-9p-toolbox).
 
 ## Using it
 

@@ -43,4 +43,3 @@ No Apple resource data is in the repository: every fixture is drawn by
 `test/mkfixtures.py`.
 
 Design: [§7 Resources](../docs/design.md#7-resources-and-application-packaging).
-Plan: [Phase 4](../docs/plan.md#phase-4-resources-and-full-interaction).
