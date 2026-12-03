@@ -4,12 +4,12 @@
 # pins a known-good commit. scripts/h9.sh builds it into .local/hyper9.
 # To use your own checkout instead, set H9=/path/to/zig-out/bin/h9.
 H9_REPO=https://github.com/progrium/hyper9
-H9_REV=e523e2b7b5b6104bb7182f4ea7acec66df61dbf8
+H9_REV=d0e2113be25cfde30702188c321ff09bdd28d3c0
 
 # h9 for the website's live demo (scripts/web.sh): its browser host,
 # with graphics on a canvas (hyper9's design/browser-gfx.md), and
 # createMachine's _put, which site/progrium.html adds files with.
-H9_WEB_REV=e523e2b7b5b6104bb7182f4ea7acec66df61dbf8
+H9_WEB_REV=d0e2113be25cfde30702188c321ff09bdd28d3c0
 
 # 9front release: must match h9's NINEFRONT_RELEASE and rio/UPSTREAM.
 NINEFRONT_RELEASE=11952
