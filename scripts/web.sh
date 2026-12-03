@@ -65,6 +65,9 @@ root386="$src/.local/9front/root386"
 		. scripts/pins.sh
 		zig build isoroot -- ".local/9front/9front-$NINEFRONT_RELEASE.386.iso" "$root386"
 	fi
+	# The pinned wasm-opt (binaryen, from npm), which the web build runs
+	# on h9.wasm; it's not on a CI runner's PATH.
+	scripts/fetch.sh binaryen >/dev/null
 	# No root archive from h9 (no such -Dweb-root): step 3 packs its own.
 	zig build web -Doptimize=ReleaseSafe -Dweb-root=/nonexistent
 ) >&2

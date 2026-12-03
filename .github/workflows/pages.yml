@@ -72,12 +72,13 @@ jobs:
             !.local/hyper9/.local/9front
           key: h9-${{ runner.os }}-${{ hashFiles('scripts/pins.sh', 'scripts/h9.sh', 'scripts/zig.sh') }}
 
-      # h9's browser host at H9_WEB_REV: the 386 ISO, which changes only
-      # with the pin.
+      # h9's browser host at H9_WEB_REV: the 386 ISO and binaryen's
+      # wasm-opt, which change only with the pin.
       - uses: actions/cache@v4
         with:
           path: |
             .local/web/hyper9/.local/9front/*.386.iso
+            .local/web/hyper9/.local/binaryen
             .local/web/hyper9/.local/cache/zig
           key: pages-web-${{ hashFiles('scripts/pins.sh') }}
 
