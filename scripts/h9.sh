@@ -45,7 +45,11 @@ build_h9() {
 		git -C "$src" checkout -q "$H9_REV"
 		rm -f "$src/.9ux-built"
 	fi
-	[ -e "$src/.9ux-built" ] && return 0
+	# The marker holds the flags the build used: a build for another CPU
+	# (CI restores one from its cache) or with other options is redone.
+	if [ -e "$src/.9ux-built" ] && [ "$(cat "$src/.9ux-built")" = "${H9_BUILD_FLAGS:-}" ]; then
+		return 0
+	fi
 	zig=$("$top/scripts/zig.sh" --path)
 	(
 		cd "$src"
@@ -56,7 +60,7 @@ build_h9() {
 		fi
 		zig build ${H9_BUILD_FLAGS:-}
 	) >&2
-	touch "$src/.9ux-built"
+	printf '%s\n' "${H9_BUILD_FLAGS:-}" >"$src/.9ux-built"
 }
 
 # Directories the ISO's tree lacks: the mount points the kernel supplies
