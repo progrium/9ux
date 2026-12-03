@@ -24,6 +24,11 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The h9 build is cached and runners differ in CPU, so build it for a
+    # baseline one: a build for the native CPU can die with an illegal
+    # instruction on the next runner (scripts/h9.sh rebuilds on a change).
+    env:
+      H9_BUILD_FLAGS: -Dcpu=x86_64_v2
     steps:
       - uses: actions/checkout@v4
 
