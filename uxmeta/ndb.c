@@ -74,18 +74,6 @@ recadd(Rec *r, char *attr, char *val)
 	r->nt++;
 }
 
-Rec*
-recdup(Rec *r)
-{
-	Rec *n;
-	int i;
-
-	n = emalloc(sizeof *n);
-	for(i = 0; i < r->nt; i++)
-		recadd(n, r->t[i].attr, r->t[i].val);
-	return n;
-}
-
 void
 recfree(Rec *r)
 {

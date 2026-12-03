@@ -189,7 +189,6 @@ void	inforefresh(View*);
 /* alert.c */
 Alert*	alert(char *msg, char *def, char *other, void (*fn)(Alert*, int));
 void	alertevent(Alert*, Dev*);
-Alert*	alertbywin(Uxwin*);
 void	alerterr(char *what);
 
 /* layout.c */

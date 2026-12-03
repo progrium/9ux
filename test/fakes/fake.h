@@ -54,7 +54,6 @@ void	subgone(char *topic);
 
 /* messages: mbegin(&m, "focus"); mattr(&m, "win", "%d", 7); s = mend(&m); */
 void	mbegin(Msg*, char *verb);
-void	mtok(Msg*, char *fmt, ...);
 void	mattr(Msg*, char *name, char *fmt, ...);
 char*	mend(Msg*);
 char*	tokq(char*);		/* quoted only if needed; malloced */

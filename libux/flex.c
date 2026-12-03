@@ -709,39 +709,6 @@ _flexlayout(Uxwin *w)
 	layout(w, nil, w->st, Rect(0, 0, sz.x, sz.y));
 }
 
-/* the window root's natural size, for sizing a window to its content */
-Point
-_flexnatural(Uxwin *w, int availw)
-{
-	Uxctl **k;
-	Uxstyle *s, *cs;
-	Point p, q;
-	int i, n, inner;
-
-	s = w->st;
-	k = emalloc(Maxkids*sizeof(Uxctl*));
-	n = kids(w, nil, k, Maxkids);
-	inner = availw - s->pad[1] - s->pad[3];
-	p = ZP;
-	for(i = 0; i < n; i++){
-		cs = sty(k[i]);
-		if(cs->abs)
-			continue;
-		q = natural(k[i], s->dir == Dcol ? inner : -1);
-		q.x += cs->mar[1] + cs->mar[3];
-		q.y += cs->mar[0] + cs->mar[2];
-		if(s->dir == Drow){
-			p.x += q.x + (i ? s->gap : 0);
-			p.y = q.y > p.y ? q.y : p.y;
-		}else{
-			p.y += q.y + (i ? s->gap : 0);
-			p.x = q.x > p.x ? q.x : p.x;
-		}
-	}
-	free(k);
-	return addpt(p, Pt(s->pad[1]+s->pad[3], s->pad[0]+s->pad[2]));
-}
-
 /*
  * The div type: a box that draws only its style's bg and border.
  */

@@ -115,7 +115,6 @@ int	recfmt(Fmt*, Rec*);
 int	recfmtw(Fmt*, Rec*, int);
 char*	rectext(Rec*);
 Rec*	recnew(char*, char*);
-Rec*	recdup(Rec*);
 void	recfree(Rec*);
 char*	recget(Rec*, char*);
 void	recadd(Rec*, char*, char*);
