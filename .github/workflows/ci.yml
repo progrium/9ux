@@ -48,6 +48,11 @@ jobs:
             !.local/hyper9/.zig-cache
             !.local/hyper9/.local/9front
           key: h9-${{ runner.os }}-${{ hashFiles('scripts/pins.sh', 'scripts/h9.sh', 'scripts/zig.sh') }}
+          # After a pin bump, start from the last h9 checkout and Zig:
+          # h9.sh fetches the new revision and rebuilds, but Zig and
+          # h9's history aren't downloaded again.
+          restore-keys: |
+            h9-${{ runner.os }}-
 
       - name: Restore the harness build
         id: harness-cache
@@ -59,6 +64,7 @@ jobs:
           key: harness-${{ runner.os }}-${{ hashFiles('scripts/pins.sh') }}-${{ hashFiles('test/harness/**') }}
           restore-keys: |
             harness-${{ runner.os }}-${{ hashFiles('scripts/pins.sh') }}-
+            harness-${{ runner.os }}-
 
       - name: Set up h9 and the root
         timeout-minutes: 25

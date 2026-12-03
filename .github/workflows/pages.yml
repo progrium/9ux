@@ -71,9 +71,13 @@ jobs:
             !.local/hyper9/.zig-cache
             !.local/hyper9/.local/9front
           key: h9-${{ runner.os }}-${{ hashFiles('scripts/pins.sh', 'scripts/h9.sh', 'scripts/zig.sh') }}
+          restore-keys: |
+            h9-${{ runner.os }}-
 
       # h9's browser host at H9_WEB_REV: the 386 ISO and binaryen's
-      # wasm-opt, which change only with the pin.
+      # wasm-opt, which change only with the pin. After a bump, the last
+      # pin's are restored: the ISO is the same unless NINEFRONT_RELEASE
+      # changed, and h9's fetch.sh replaces what its new pins don't match.
       - uses: actions/cache@v4
         with:
           path: |
@@ -81,6 +85,8 @@ jobs:
             .local/web/hyper9/.local/binaryen
             .local/web/hyper9/.local/cache/zig
           key: pages-web-${{ hashFiles('scripts/pins.sh') }}
+          restore-keys: |
+            pages-web-
 
       - uses: actions/setup-node@v4
         with:
