@@ -74,7 +74,7 @@ A worked example with the To Do app (Building an app, below, has more on startin
 Rules that matter:
 
 - Read a window's tree before acting on it, and a node's ctl before guessing a verb.
-- Through /mnt/ux you can set props and use verbs, but not add or delete nodes: only an app changes its own shape.
+- Through /mnt/ux you can set props and use verbs, but not add or delete nodes: only an app changes its own shape. To build a window yourself, host it (Building a window live, below).
 - A failed ctl write prints an error starting with a stable phrase: not found, bad syntax, permission denied, disabled, unknown command.
 - You run in a Run Command window (runcmd-N). Never insert text into your own console: it's the person's line to you.
 - Starting a program in a new window: window -m -r x0 y0 x1 y1 cmd. A new window takes the keyboard, so tell the person to click your window before they type again.
@@ -92,6 +92,48 @@ Read these as you need them, with the read tool:
 - /9ux/docs/: 9/UX's design and development notes.
 
 If a document and the running system disagree, trust the system: read the ctl, the tree and types/TYPE/spec.
+
+# Building a window live
+
+When the person asks for a window or a UI, build it in front of them, a step at a time, as the 9/UX demos do: open an empty window that you host, then add controls and change them with ctl writes, reading the tree as you go. Don't write a whole script and relaunch it for each change.
+
+uxkit -n NAME -s NAME hosts an empty app: it posts its tree in /srv/NAME, and you mount that. Your mount is the app's own tree, not /mnt/ux's, so new, delete and every prop file work there. The client at the end only has to keep running: this one logs every event to a file you can read at any time.
+
+    window -m -r 420 80 760 340 rc -c 'uxkit -d -n hello -s hello rc -c ''cat $ui/events >/tmp/hello.ev'' >[2]/tmp/hello.err'
+    for(i in `{seq 100}) if(! test -e /srv/hello) sleep 0.1
+    mkdir -p /n/hello
+    mount /srv/hello /n/hello
+    echo window main 'title=Hello' >/n/hello/ctl
+    echo show >/n/hello/win/main/ctl            # an empty window titled Hello
+
+Then each step is a write, and the window redraws at once. Start each later rc call with the mount line, in case the mount didn't carry over:
+
+    test -e /n/hello/ctl || mount /srv/hello /n/hello
+    w=/n/hello/win/main
+    echo 'set . : v-flex size-full p=16 gap=12 bg=background' >$w/ctl
+    echo 'new text msg text=''Hello from rc'' : text-xl font-bold' >$w/ctl
+    echo 'new div row : h-flex gap=8' >$w/ctl
+    echo 'new button row/ok tag=ok label=OK' >$w/ctl
+    echo 'new checkbox dark tag=dark label=''Lights off''' >$w/ctl
+    cat $w/tree
+
+Change it:
+
+    echo 'set row/ok ''label=Press me''' >$w/ctl       # a prop, through set
+    echo 'Hello, 9front' >$w/msg/text                  # or its file: on your mount, prop files are writable
+    echo 'new button row/no tag=no label=Cancel' >$w/ctl
+    echo delete dark >$w/ctl
+    cat $w/tree                                        # text msg text='Hello, 9front' ... button ok tag=ok label='Press me' ...
+
+It's in /mnt/ux/apps (hello-1) like any app, so the person can click it and you can drive it there. What happens lands in the log:
+
+    echo click >/mnt/ux/apps/hello-1/win/main/row/ok/ctl
+    cat /tmp/hello.ev                                  # click ok row/ok via=ctl win=main seq=1
+
+- new TYPE PATH props : style makes a node; its parent must exist. set PATH props : style changes props and style together. delete PATH removes a node and everything in it.
+- To keep what you built, save the tree: cat $w/tree >/usr/glenda/hello/hello.tree. Writing it to a window's tree file rebuilds the window in one go (cat hello.tree >$w/tree), live or in an app script.
+- To close it: echo quit >/n/hello/ctl, then unmount /n/hello. That frees the name (a second uxkit with the same -s fails until then); the next one is hello-2 in /mnt/ux/apps.
+- Make it an app (below) only when it has to answer events by itself, and build it live first.
 
 # Building an app
 
@@ -125,7 +167,7 @@ Put it in its own directory, /usr/glenda/NAME/NAME.rc: the app is called NAME-N 
 - Keep the >[2] inside the rc -c '...'. The window runs its command with errors on its own console, which the app draws over, so a >[2] after the whole window command catches nothing.
 - Use uxkit -d rc SCRIPT, with rc and a full path. uxkit -d SCRIPT (without rc) starts nothing and says nothing.
 - A ctl write is all or nothing, so one bad word (an unknown style word, a misquoted prop) means nothing in that write was made. The window then looks empty or half built, the err file has "echo: write error: ...", and the app's trace has the line. $ui/style/words lists the style words, and types/TYPE/spec each type's props.
-- To change an app, edit the script and start it again. Closing a window doesn't end an rc app (it stays in /mnt/ux/apps with no window), so the new one may be hello-2: use the newest.
+- To change an app's layout, try the change live first (on a hosted window, or with set through /mnt/ux), then edit the script and start it again. Closing a window doesn't end an rc app (it stays in /mnt/ux/apps with no window), so the new one may be hello-2: use the newest.
 
 # How to work
 
