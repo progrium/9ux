@@ -130,27 +130,6 @@ the end.
   kernel processes appear in `ps` and htop as Linux processes named
   `wtty`.
 
-## A Linux program running 9front programs: exec and kill
-
-- **Found by:** the Glenda page (`glenda/tools.go`), at H9_REV d61daaf,
-  sud engine and the browser host.
-- **The parent stays stopped in vfork.** Go's `os/exec` starts a child
-  with `clone(CLONE_VFORK)`. When that child execs a 9front program, the
-  Linux parent isn't released at the exec but only when the 9front
-  program exits, so Glenda froze for the whole of each rc command: no
-  output, no timeout, no ^C. **Workaround:** the rc tool's shell is a
-  copy of glenda itself, which h9 runs as a Linux program and so
-  releases the parent; it sees `GLENDA_EXEC_RC` and `syscall.Exec`s rc
-  (`execRC` in `glenda/tools.go`). **h9 would need:** a vfork parent
-  released when its child execs, whichever kind of program it execs.
-- **Signals don't reach 9front processes.** `kill(-pgid, SIGKILL)` and
-  `kill(pid, SIGKILL)` from a Linux process don't stop a 9front rc or
-  its children, so a timed-out command ran on. **Workaround:**
-  `killTree` in `glenda/tools.go` finds the command's processes through
-  `/proc/*/ppid` and writes `kill` to each one's `/proc/N/note`.
-  **h9 would need:** SIGKILL and SIGTERM to a 9front process (or a
-  process group holding one) turned into a `kill` note.
-
 ## Desktop volumes sometimes come up offline
 
 - **Found by:** the Glenda page, at H9_WEB_REV d61daaf, browser host.
@@ -166,6 +145,18 @@ the end.
 
 Fixed in h9 by [progrium/hyper9#153](https://github.com/progrium/hyper9/pull/153),
 or found not to be a gap.
+
+- **A Linux program running 9front programs: exec and kill** (the Glenda
+  page, at H9_REV d61daaf). Go's `os/exec` vforks, and h9 released a
+  vfork parent only when its child exec'd a Linux program or exited, so
+  Glenda froze for the whole of each rc command; and `kill(-pgid, …)`
+  from a Linux process didn't reach a 9front rc or its children.
+  [progrium/hyper9#413](https://github.com/progrium/hyper9/pull/413)
+  releases the parent at a 9front exec and gives 9front processes the
+  process group of the Linux program that exec'd them, with SIGKILL and
+  SIGTERM posted as a `kill` note. At H9_REV e523e2b Glenda's rc tool is
+  pi's own again: the `execRC` copy of glenda and the `killTree`
+  timeout were removed from `glenda/tools.go`.
 
 - **Linux programs get no terminal in a 9front window** (Run Command's
   xterm work, progrium/9ux#29). A Linux program on a window's

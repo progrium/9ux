@@ -1,18 +1,11 @@
 package main
 
 import (
-	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path"
-	"path/filepath"
-	"strconv"
 	"strings"
-	"sync/atomic"
-	"syscall"
-	"time"
 
 	"github.com/sky-valley/pi/agent"
 	"github.com/sky-valley/pi/ai"
@@ -115,31 +108,11 @@ const rcDescription = `Run rc, the Plan 9 shell, in the 9front system, starting 
 // and timeout, with the command given to rc -c in the 9front view.
 func (v view) rcTool(cwd string) agent.AgentTool {
 	off := false
-	shell := v.rc
-	var hook coding.BashSpawnHook
-	if v.nine != "" {
-		// Under h9, the shell is this program, which execs rc (execRC).
-		if self, err := os.Executable(); err == nil {
-			// Started by a 9front program, she may have a 9front path.
-			if _, err := os.Stat(self); err != nil {
-				self = v.local(self)
-			}
-			shell = self
-			hook = func(c coding.BashSpawnContext) coding.BashSpawnContext {
-				c.Env = append(c.Env, execRCEnv+"="+v.rc)
-				return c
-			}
-		}
-	}
 	t := coding.CreateBashTool(cwd, &coding.BashToolOptions{
-		ShellPath:                shell,
-		SpawnHook:                hook,
+		ShellPath:                v.rc,
 		CommandPrefix:            v.rcPrefix(cwd),
 		ExposeSessionEnvironment: &off,
 	})
-	if v.nine != "" {
-		t.Execute = v.killable(t.Execute)
-	}
 	t.Name = "rc"
 	t.Label = "rc"
 	t.Description = fmt.Sprintf(rcDescription, coding.DefaultMaxLines, coding.DefaultMaxBytes/1024)
@@ -159,128 +132,6 @@ func (v view) rcPrefix(cwd string) string {
 		p += "; path=(. /bin); home=" + rcQuote(nineHome(v, cwd))
 	}
 	return p
-}
-
-// execRCEnv names rc for a copy of this program that is to become rc.
-//
-// A Linux program that starts a 9front one under h9 (at d61daaf) stays
-// stopped in its vfork until the 9front program exits, so Go's os/exec,
-// which uses vfork, would freeze Glenda for the whole command: no output
-// as it comes, no timeout, and no interrupt. A Linux program it starts is
-// let go as usual. So the rc tool starts a copy of Glenda, which lets her
-// go when it execs, and that copy execs rc in its place, keeping its pid.
-const execRCEnv = "GLENDA_EXEC_RC"
-
-// execRC becomes rc, when this process is the rc tool's copy (above).
-func execRC() {
-	rc := os.Getenv(execRCEnv)
-	if rc == "" || len(os.Args) < 2 || os.Args[1] != "-c" {
-		return
-	}
-	os.Unsetenv(execRCEnv)
-	err := syscall.Exec(rc, append([]string{"rc"}, os.Args[1:]...), os.Environ())
-	fmt.Fprintf(os.Stderr, "glenda: exec %s: %v\n", rc, err)
-	os.Exit(1)
-}
-
-// killable makes the rc tool's timeout and interrupt work under h9, where
-// pi's way, a signal to the command's process group, doesn't reach a
-// 9front program (nor does a note to its note group: h9 at d61daaf gives
-// rc -c 'rfork n' no group of its own, so it would reach Glenda too).
-// Each command writes its rc's pid to a file first; to stop it, Glenda
-// posts kill to that rc and every 9front process under it.
-func (v view) killable(exec func(context.Context, string, map[string]any, agent.ToolUpdateFunc) (agent.AgentToolResult, error)) func(context.Context, string, map[string]any, agent.ToolUpdateFunc) (agent.AgentToolResult, error) {
-	var n atomic.Int64
-	return func(ctx context.Context, id string, params map[string]any, onUpdate agent.ToolUpdateFunc) (agent.AgentToolResult, error) {
-		pidfile := fmt.Sprintf("/tmp/glenda/rc.%d.%d", os.Getpid(), n.Add(1))
-		os.MkdirAll(v.local("/tmp/glenda"), 0o777)
-		defer os.Remove(v.local(pidfile))
-		p := make(map[string]any, len(params))
-		for k, val := range params {
-			p[k] = val
-		}
-		cmd, _ := params["command"].(string)
-		p["command"] = "echo $pid >" + pidfile + "\n" + cmd
-		var timeout time.Duration
-		if s, ok := params["timeout"].(float64); ok && s > 0 {
-			timeout = time.Duration(s * float64(time.Second))
-			delete(p, "timeout")
-		}
-
-		done := make(chan struct{})
-		var timedOut atomic.Bool
-		go func() {
-			var tc <-chan time.Time
-			if timeout > 0 {
-				t := time.NewTimer(timeout)
-				defer t.Stop()
-				tc = t.C
-			}
-			select {
-			case <-done:
-				return
-			case <-ctx.Done():
-			case <-tc:
-				timedOut.Store(true)
-			}
-			v.killTree(pidfile)
-		}()
-		res, err := exec(ctx, id, p, onUpdate)
-		close(done)
-		if timedOut.Load() {
-			out := strings.TrimSpace(resultText(res))
-			if err != nil {
-				out = strings.TrimSpace(err.Error())
-			}
-			msg := fmt.Sprintf("Command timed out after %s seconds", strconv.FormatFloat(timeout.Seconds(), 'g', -1, 64))
-			if out != "" {
-				msg = out + "\n\n" + msg
-			}
-			return agent.AgentToolResult{}, errors.New(msg)
-		}
-		return res, err
-	}
-}
-
-// resultText is a tool result's text.
-func resultText(r agent.AgentToolResult) string {
-	var b strings.Builder
-	for _, c := range r.Content {
-		switch t := c.(type) {
-		case ai.TextContent:
-			b.WriteString(t.Text)
-		case *ai.TextContent:
-			b.WriteString(t.Text)
-		}
-	}
-	return b.String()
-}
-
-// killTree posts kill to the rc whose pid is in pidfile, and to every
-// process under it, the deepest first.
-func (v view) killTree(pidfile string) {
-	b, err := os.ReadFile(v.local(pidfile))
-	if err != nil {
-		return
-	}
-	root := strings.TrimSpace(string(b))
-	kids := map[string][]string{}
-	ms, _ := filepath.Glob(v.local("/proc/*/ppid"))
-	for _, m := range ms {
-		pp, err := os.ReadFile(m)
-		if err != nil {
-			continue
-		}
-		parent := strings.TrimSpace(string(pp))
-		kids[parent] = append(kids[parent], filepath.Base(filepath.Dir(m)))
-	}
-	tree := []string{root}
-	for i := 0; i < len(tree) && len(tree) < 1000; i++ {
-		tree = append(tree, kids[tree[i]]...)
-	}
-	for i := len(tree) - 1; i >= 0; i-- {
-		os.WriteFile(v.local("/proc/"+tree[i]+"/note"), []byte("kill"), 0)
-	}
 }
 
 // nineHome is $home for rc: /usr/$user, or the working directory.

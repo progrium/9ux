@@ -118,7 +118,6 @@ func workerModel() *ai.Model {
 }
 
 func main() {
-	execRC()
 	var system, cwd, think string
 	var prompt []string
 	args := os.Args[1:]
