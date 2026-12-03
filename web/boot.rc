@@ -99,6 +99,11 @@ if(~ $#homedir 1){
 }
 if not
 	bind -c /9ux/web/home $home
+# h9's overlay gives a directory a new device the first time something
+# in it is written (docs/h9-needs.md), which Desktop takes for the home
+# volume's mount being replaced, and shows it offline. Write once now,
+# before Desktop learns the volume's identity.
+touch $home/.9ux-home && rm $home/.9ux-home
 cd $home
 t=/tmp/9ux
 mkdir -p $t/sys $t/apps $t/user $t/lib $t/bin
