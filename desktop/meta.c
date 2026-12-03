@@ -67,15 +67,6 @@ dcmetaopen(char *root)
 	return m;
 }
 
-void
-dcmetaclose(Dcmeta *m)
-{
-	if(m == nil)
-		return;
-	free(m->root);
-	free(m);
-}
-
 /*
  * Write one line to file and read the reply on the same fid.
  */
@@ -152,29 +143,6 @@ dcmetactl(Dcmeta *m, char *fmt, ...)
 	free(q);
 	close(fd);
 	return 0;
-}
-
-vlong
-dcmetagen(Dcmeta *m)
-{
-	char *p, *r;
-	int fd;
-	vlong g;
-
-	if(m == nil)
-		return -1;
-	p = smprint("%s/gen", m->root);
-	fd = open(p, OREAD);
-	free(p);
-	if(fd < 0)
-		return -1;
-	r = readall(fd);
-	close(fd);
-	if(r == nil)
-		return -1;
-	g = strtoll(r, nil, 10);
-	free(r);
-	return g;
 }
 
 static void

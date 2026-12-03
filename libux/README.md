@@ -23,10 +23,9 @@ uitree event, and that event reaches the control's handler, as one a
 script causes does. The node types: button, input or textarea,
 checkbox, text, group-box, list, scroll, icon-view, console,
 file-chooser, plus div, svg, styled-text, select, radio-group, slider,
-switch, tabs and canvas for the spike's controls.
+switch, tabs and canvas for the controls laid out by style words.
 
 Design: [§5 Toolbox](../docs/design.md#5-toolbox-libux-native-9p-visible-ui).
-Plan: [Phase 2](../docs/plan.md#phase-2-9p-toolbox).
 
 ## Using it
 
@@ -209,7 +208,7 @@ registration, clicks and shortcuts against `test/fakes/fakedevux`, drag
 and drop and the clipboard (copying a text field's selection), the
 menus, strings and an alert coming from the sample's resources, and
 (through [test/ctlapp.c](test/ctlapp.c)) the file chooser's props and
-verbs, a list's columns, and the spike controls' props, values and
+verbs, a list's columns, and the style-word controls' props, values and
 style words.
 [test/libux/res_test.zig](../test/libux/res_test.zig) (the GUI harness,
 `scripts/test.sh gui`) checks what the resources draw against golden
@@ -233,7 +232,7 @@ fields, its id first), a `file-chooser` type with `dir`, `value`
 and `items` and the verbs `cd`, `choose` and `cancel`, and on `console`
 the `term` and `screen` files and a `resize` event, for a console that
 is a terminal (`uxconsvt`, [vt.c](vt.c)). The
-spike's controls carry their props (select and radio-group `items` and
+style-word controls carry their props (select and radio-group `items` and
 `value`, slider `min`/`max`/`step`/`value`, switch `label`/`value`,
 tabs with a `tab` child per tab, svg `src`, styled-text `text` and
 `runs`, canvas `ops`) and their style words, both ways.

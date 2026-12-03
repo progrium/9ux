@@ -29,7 +29,7 @@ fn reap {
 		echo 'lstk()' | acid $p >[2]/dev/null | sed -n '/^[a-z_].*\+0x/p' | sed 20q | sed 's/^/	/'
 	}
 	slay uxd | rc >[2]/dev/null
-	slay $O.fakeapp | rc >[2]/dev/null
+	slay uxkit | rc >[2]/dev/null
 	rm -f /srv/uxd.$user /srv/uxd.$user.admin >[2]/dev/null
 	unmount /mnt/ux >[2]/dev/null
 	status=()
@@ -37,7 +37,7 @@ fn reap {
 
 tests=$*
 if(~ $#tests 0)
-	tests=(test/tree.rc test/policy.rc test/grants.rc test/register.rc test/stall.rc test/restart.rc test/uitree.rc)
+	tests=(test/tree.rc test/policy.rc test/grants.rc test/register.rc test/stall.rc test/restart.rc)
 for(t in $tests){
 	rm -f $sf
 	@{

@@ -8,48 +8,51 @@ suite=stall
 . test/setup.rc
 startuxd
 u=/mnt/ux
-$fakeapp -r -q 8 -w 13 >[2]$out/app.13 &
+startapp 13
 waitfor $u/apps/fake-1
-
-$fakeapp -r -w 14 >[2]$out/app.14 &
+startapp 14
 waitfor $u/apps/fake-2
 a=$u/apps/fake-1
-c=$a/windows/13/controls
+m=$a/win/main
 
 test=stalled-reader
+# a reader that never reads holds up neither the app nor other readers
 {
 	for(i in 1 2 3 4 5 6 7 8 9 10 11 12)
-		echo activate >$c/ok/ctl
-	same $c/ok/label 'OK
+		echo click >$m/ok/ctl
+	same $m/ok/label 'OK
 '
 	{
-		echo activate >$c/ok/ctl
+		echo click >$m/ok/ctl
+		sleep 0.3
 		drain 5 $out/fresh
-	} <[5]$c/ok/events
-	drain 4 $out/stalled
-} <[4]$c/ok/events
-want '^[0-9]+ lost n=[0-9]+$' $out/stalled
-want '^[0-9]+ activate ctl=windows/13/controls/ok via=ctl$' $out/fresh
-dontwant lost $out/fresh
+	} <[5]$m/ok/events
+} <[4]$m/ok/events
+want '^click ok ok via=ctl win=main seq=[0-9]+$' $out/fresh
 
 test=blocked-read
 # a read waiting for events holds up nothing else
-cat $c/agree/events >$out/agree &
+cat $m/agree/events >$out/agree &
 reader=$apid
 sleep 0.3
-same $c/agree/label 'I agree
+same $m/agree/label 'I agree
 '
+n=0
+while(! grep -s 'app=fake-2' $u/windows && ! ~ $n 30){
+	sleep 0.1
+	n=`{echo $n+1 | hoc}
+}
 same $u/windows 'window win=13 app=fake-1
 window win=14 app=fake-2
 '
-echo toggle >$c/agree/ctl
+echo set agree 'value=on' >$m/ctl
 sleep 0.3
-want 'value ctl=windows/13/controls/agree value=on' $out/agree
+want '^change - agree value=on via=ctl win=main' $out/agree
 # interrupting it (a flush through uxd to the app) leaves things working
 echo kill >/proc/$reader/note
 sleep 0.3
-echo toggle >$c/agree/ctl
-same $c/agree/value 'off
+echo set agree 'value=off' >$m/ctl
+same $m/agree/value 'off
 '
 
 test=blocked-app-request
@@ -57,7 +60,7 @@ test=blocked-app-request
 # here an app tree served by exportfs with a pipe in it, so a read of
 # the pipe waits inside the app
 mkdir -p $out/slow/pipe
-echo ux 1.0 >$out/slow/version
+echo uitree 1.0 >$out/slow/version
 bind '#|' $out/slow/pipe
 srvfs ux.$user.$pid.slow $out/slow
 <>[3]$u/register {
@@ -70,11 +73,11 @@ srvfs ux.$user.$pid.slow $out/slow
 		echo FAIL $test: read did not wait
 		failed=1
 	}
-	same $c/ok/label 'OK
+	same $m/ok/label 'OK
 '
-	same $u/apps/fake-2/windows/14/controls/ok/label 'OK
+	same $u/apps/fake-2/win/main/ok/label 'OK
 '
-	same $u/apps/slow-1/version 'ux 1.0
+	same $u/apps/slow-1/version 'uitree 1.0
 '
 	echo hello >$out/slow/pipe/data
 	wait $reader
@@ -86,12 +89,11 @@ srvfs ux.$user.$pid.slow $out/slow
 	sleep 0.3
 	echo kill >/proc/$reader/note
 	sleep 0.3
-	same $u/apps/slow-1/version 'ux 1.0
+	same $u/apps/slow-1/version 'uitree 1.0
 '
-	same $c/ok/label 'OK
+	same $m/ok/label 'OK
 '
 }
-
 
 cleanup
 done

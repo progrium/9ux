@@ -1,8 +1,8 @@
-//! The uitree spike (apps/spike): flexbox layout, svg and styled-text
-//! on libux. Not a regression test yet: it checks that the layout put
-//! controls where flexbox says, and saves screenshots for people to look
-//! at (.local/test/artifacts/spike-*.png). Build libux, resfs and
-//! apps/spike first.
+//! libux's flexbox layout, svg and styled-text, through the C API
+//! (libux/test/layoutapp.c). Not a regression test yet: it checks that
+//! the layout put controls where flexbox says, and saves screenshots for
+//! people to look at (.local/test/artifacts/layout-*.png). Build libux,
+//! resfs and libux/test's $O.layoutapp first.
 const std = @import("std");
 const harness = @import("harness");
 const rect = harness.rect;
@@ -26,24 +26,24 @@ fn ctlRect(s: *harness.Session, id: []const u8) ![4]i32 {
 }
 
 fn open(s: *harness.Session, win: harness.Rect, args: []const u8) !void {
-    const cmd = try std.fmt.allocPrint(gpa, "rc /mnt/term/cwd/test/spike/spike.rc {s}", .{args});
+    const cmd = try std.fmt.allocPrint(gpa, "rc /mnt/term/cwd/test/libux/layout.rc {s}", .{args});
     defer gpa.free(cmd);
     try s.openWindow(win, cmd);
     gpa.free(try s.waitWindows(1));
-    s.waitRc("test -e /srv/ux.$user.spike", 15_000) catch |e| {
-        s.saveScreen("spike-fail");
-        s.rcQuiet("cat $work/spike.err") catch {};
+    s.waitRc("test -e /srv/ux.$user.layout", 15_000) catch |e| {
+        s.saveScreen("layout-fail");
+        s.rcQuiet("cat $work/layout.err") catch {};
         return e;
     };
-    _ = try s.rc("mkdir -p /tmp/sp && mount /srv/ux.$user.spike /tmp/sp");
+    _ = try s.rc("mkdir -p /tmp/sp && mount /srv/ux.$user.layout /tmp/sp");
 }
 
-test "spike: a mail screen laid out by flexbox, then narrower" {
-    var s = try harness.Session.start(.{ .name = "spike-mail", .rio_args = &.{"-u"} });
+test "layout: a mail screen laid out by flexbox, then narrower" {
+    var s = try harness.Session.start(.{ .name = "layout-mail", .rio_args = &.{"-u"} });
     defer s.stop();
     try open(s, rect(40, 40, 900, 600), "");
     try s.settle();
-    s.saveScreen("spike-mail");
+    s.saveScreen("layout-mail");
 
     // the buttons sit at the bottom right of main, Send last
     const send = try ctlRect(s, "send");
@@ -63,17 +63,17 @@ test "spike: a mail screen laid out by flexbox, then narrower" {
     try s.waitRc("! ~ `{awk '{print $3}' `{du -a " ++ tree ++ " | awk '{print $2}' | grep '/win/main/(.*/)?main/bounds$' | sed 1q}} " ++ "x", 5_000);
     harness.sleepMs(500);
     try s.settle();
-    s.saveScreen("spike-mail-narrow");
+    s.saveScreen("layout-mail-narrow");
     const side2 = try ctlRect(s, "side");
     try std.testing.expectEqual(@as(i32, 128), side2[2] - side2[0]);
     const main2 = try ctlRect(s, "main");
     try std.testing.expect(main2[2] - main2[0] < main[2] - main[0]);
 }
 
-test "spike: the svg gallery" {
-    var s = try harness.Session.start(.{ .name = "spike-svg", .rio_args = &.{"-u"} });
+test "layout: the svg gallery" {
+    var s = try harness.Session.start(.{ .name = "layout-svg", .rio_args = &.{"-u"} });
     defer s.stop();
     try open(s, rect(40, 40, 800, 600), "-s svg");
     try s.settle();
-    s.saveScreen("spike-svg");
+    s.saveScreen("layout-svg");
 }

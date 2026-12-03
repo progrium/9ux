@@ -216,7 +216,6 @@ char*	uxclockstate(void);
 Window*	uxchromeat(Point);
 void		uxchromemouse(Window*);
 int		uxhaschrome(int);
-int		uxchromed(Window*);
 int		uxchromeedge(Window*);
 
 /* uxstyle.c */

@@ -30,7 +30,7 @@ typedef struct Vbuf Vbuf;
 typedef struct Vattr Vattr;
 #define VTTYPES	/* vt.h: these are declared */
 
-/* spike: uitree style words (flex.c) */
+/* uitree style words (flex.c) */
 enum {
 	Lnone,
 	Lpx,
@@ -199,9 +199,9 @@ struct Uxctl {
 	int	lw;	/* console: the width it was wrapped to */
 	int	raw;	/* console: keys go straight to the app */
 	int	follow;	/* console: show the end at the next layout */
-	int	vmin, vmax, vstep, val;	/* spike: slider */
-	int	row;	/* spike: radios laid out in a row */
-	char	*ops;	/* spike: canvas display list */
+	int	vmin, vmax, vstep, val;	/* slider */
+	int	row;	/* radios laid out in a row */
+	char	*ops;	/* canvas display list */
 	Font	*cfont;	/* console: its own font, or nil for the body font */
 	Vt	*vt;	/* console: an xterm (vt.h), or nil for plain text */
 	Vbuf	*vb;	/* console with vt: the primary screen, which is text */
@@ -212,7 +212,7 @@ struct Uxctl {
 	ulong	vcolv[256];
 	uchar	vlru[128];	/* the way of each set used last */
 
-	/* spike: uitree layout, svg and styled-text */
+	/* uitree layout, svg and styled-text */
 	Uxstyle	*st;	/* style words, or nil */
 	char	*svgsrc;	/* svg: the document */
 	void	*svg;	/* svg: parsed (svg.c) */
@@ -263,9 +263,9 @@ struct Uxwin {
 	Image	*glyphw[32];	/* the glyphs' white layers */
 	Image	*hatch;	/* grey3 every other pixel, for open icons */
 	Rectangle	clip;	/* where the control being drawn may draw */
-	Uxstyle	*st;	/* spike: a root style: lay the window out by flexbox */
-	Uxpop	*pop;	/* spike: a pop-up menu over the window (widget.c) */
-	Uxctl	*hover;	/* spike: the control under the pointer, for UXhover */
+	Uxstyle	*st;	/* a root style: lay the window out by flexbox */
+	Uxpop	*pop;	/* a pop-up menu over the window (widget.c) */
+	Uxctl	*hover;	/* the control under the pointer, for UXhover */
 };
 
 struct Item {
@@ -321,6 +321,7 @@ struct App {
 	int	quit;
 	int	headless;
 	int	nextwinid;	/* headless window IDs */
+	int	winbase;	/* added to them: $uxwinbase, for tests */
 	int	menufd;	/* /dev/ux/menubar/ctl, or -1 */
 	int	devux;
 	Channel	*menuc;	/* actions from the bar: char* lines */
@@ -420,7 +421,6 @@ void	_winfonts(Uxwin*);
 void	_barevent(char*);
 void	_menuaction(char*, int, char*);
 void	_menuregister(void);
-char*	_menuitems(Uxmenu*);
 void	_menuwin(Uxwin*, int);
 void	_chrome(Uxwin*);
 void	_edgeimage(Uxwin*);
@@ -451,9 +451,9 @@ int	_consisvt(Uxctl*);
 /* drag.c */
 int	_dragstart(Uxdrag*, Uxctl*);
 
-/* flex.c, svg.c, stext.c: the spike */
+/* flex.c, svg.c, stext.c */
 extern Ctltype	_divtype, _svgtype, _stexttype;
-/* spike: widget.c */
+/* widget.c */
 int	_iswidget(Uxctl*);
 Point	_widgetsize(Uxctl*, int);
 void	_drawwidget(Uxctl*, Rectangle);
@@ -465,11 +465,10 @@ int	_iscanvas(Uxctl*);
 void	_drawcanvas(Uxctl*, Rectangle);
 void	_canvasmove(Uxctl*, Mouse*);
 int	_parsecolor(char*, ulong*);
-int	_spikemouse(Uxctl*, Mouse*);
+int	_nodemouse(Uxctl*, Mouse*);
 void	_styledefault(Uxstyle*);
 char*	_parsestyle(Uxstyle*, char*);
 void	_flexlayout(Uxwin*);
-Point	_flexnatural(Uxwin*, int);
 Font*	_stylefont(Uxwin*, Uxstyle*, int);
 Font*	_font(Uxwin*, int, int, int);
 Image*	_anycolor(Uxwin*, ulong);

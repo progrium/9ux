@@ -1,0 +1,9 @@
+#!/bin/rc
+# The app uxd's tests register: uxkit serving a window with a button,
+# a field, a secret field and a checkbox, until it's quit.
+echo 'set . title=Fake
+new button ok label=OK tag=ok
+new input name
+new input pw secret
+new checkbox agree label=''I agree''' >$ui/win/main/ctl
+cat $ui/events >/dev/null

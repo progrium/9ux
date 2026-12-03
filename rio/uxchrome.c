@@ -58,12 +58,6 @@ active(Window *w)
 		&& findchrome(w->id) != nil && !uxisdesktop(w);
 }
 
-int
-uxchromed(Window *w)
-{
-	return active(w);
-}
-
 /* w's app draws its border rows, and has the pointer there: chrome edge, in 9/UX mode */
 int
 uxchromeedge(Window *w)

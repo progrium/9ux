@@ -1,3 +1,4 @@
-# test programs: $O.dragapp
+# test programs: $O.dragapp, $O.ctlapp, $O.layoutapp
 [05678qvk].dragapp
 [05678qvk].ctlapp
+[05678qvk].layoutapp

@@ -36,6 +36,11 @@ uxinit(char *name, char *title)
 	s = getenv("uxheadless");
 	ux.headless = s != nil && strcmp(s, "1") == 0;
 	free(s);
+	/* headless windows' IDs start after this, so a test can run several apps */
+	if((s = getenv("uxwinbase")) != nil){
+		ux.winbase = atoi(s);
+		free(s);
+	}
 	ux.uikick = chancreate(sizeof(ulong), 1);
 	ux.menuc = chancreate(sizeof(char*), 32);
 	ux.notetail = &ux.notes;

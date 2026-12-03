@@ -2,7 +2,7 @@
 
 Where each [v0.1 acceptance criterion](design.md#acceptance-criteria-for-v01)
 stands, what checks it, and what is still to be done by hand before the
-`v0.1` tag. Workstream S11 in [workplan.md](workplan.md).
+`v0.1` tag.
 
 ## Status
 
@@ -26,8 +26,9 @@ in 13 binaries, including the two end-to-end tests below).
 **Since this check**, libux moved to uitree's node tree
 ([protocols/uitree.md](protocols/uitree.md), progrium/9ux#25), and the
 tests for criteria 4 and 8 moved with it: `libux/test` and the e2e demo
-read and drive `win/main/...` nodes, and `uxd/test/uitree.rc` checks
-uxd's rights, here-values and redaction on a uitree tree. #25 ran every
+read and drive `win/main/...` nodes, and `uxd/test` checks uxd's
+rights, grants, here-values and redaction on uitree trees (uxd has
+since dropped the older tree altogether). #25 ran every
 layer of `scripts/test.sh` green; the table above hasn't been re-run as
 a whole since.
 ## The end-to-end demo
@@ -54,7 +55,7 @@ first end-to-end demo as one headless run, in rio's 9/UX mode:
 7. An ordinary rc window is still moved with `wctl` and typed into.
 
 [`test/e2e/drag_test.zig`](../test/e2e/drag_test.zig) does drag and
-drop the same way (workplan S9's "done when"): a file dragged between
+drop the same way: a file dragged between
 two Desktop folder windows (moved, within one volume), onto another
 volume's desktop icon (copied), and onto the libux sample's Notes field,
 whose contents then come through rio's drag broker, never as a path.

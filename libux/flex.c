@@ -1,12 +1,12 @@
 /*
- * Spike: uitree's portable style words and a flexbox layout.
+ * uitree's portable style words and a flexbox layout.
  *
  * A window with a root style (uxwinstyle) is laid out by flexbox on
  * every redraw: its top-level controls are the root's children, and a
  * div or group control's children are those whose parent it is. Every
  * word in uitree core.md's portable list is accepted; a few are
  * accepted and ignored (flex-wrap, overflow-*, rounded-*, state
- * prefixes such as hover:), as the spike notes say.
+ * prefixes such as hover:), as uitree's notes say.
  */
 #include <u.h>
 #include <libc.h>
@@ -145,7 +145,7 @@ _styledefault(Uxstyle *s)
 	s->bold = -1;
 }
 
-/* words that are accepted and change nothing in this spike */
+/* words that are accepted and change nothing here */
 static char *ignored[] = {
 	"flex-wrap", "overflow-hidden", "overflow-y-scroll", "overflow-x-scroll",
 	"relative", "rounded-sm", "rounded-md", "rounded-lg",
@@ -709,39 +709,6 @@ _flexlayout(Uxwin *w)
 	layout(w, nil, w->st, Rect(0, 0, sz.x, sz.y));
 }
 
-/* the window root's natural size, for sizing a window to its content */
-Point
-_flexnatural(Uxwin *w, int availw)
-{
-	Uxctl **k;
-	Uxstyle *s, *cs;
-	Point p, q;
-	int i, n, inner;
-
-	s = w->st;
-	k = emalloc(Maxkids*sizeof(Uxctl*));
-	n = kids(w, nil, k, Maxkids);
-	inner = availw - s->pad[1] - s->pad[3];
-	p = ZP;
-	for(i = 0; i < n; i++){
-		cs = sty(k[i]);
-		if(cs->abs)
-			continue;
-		q = natural(k[i], s->dir == Dcol ? inner : -1);
-		q.x += cs->mar[1] + cs->mar[3];
-		q.y += cs->mar[0] + cs->mar[2];
-		if(s->dir == Drow){
-			p.x += q.x + (i ? s->gap : 0);
-			p.y = q.y > p.y ? q.y : p.y;
-		}else{
-			p.y += q.y + (i ? s->gap : 0);
-			p.x = q.x > p.x ? q.x : p.x;
-		}
-	}
-	free(k);
-	return addpt(p, Pt(s->pad[1]+s->pad[3], s->pad[0]+s->pad[2]));
-}
-
 /*
  * The div type: a box that draws only its style's bg and border.
  */
@@ -749,7 +716,7 @@ static char *divfiles[] = { nil };
 static Verb divverbs[] = { nil };
 /* a press on a div, svg or styled-text node: activate, for a uitree host's on=click */
 int
-_spikemouse(Uxctl *c, Mouse *m)
+_nodemouse(Uxctl *c, Mouse *m)
 {
 	Uxev e;
 
@@ -768,7 +735,7 @@ _spikemouse(Uxctl *c, Mouse *m)
 	return 0;
 }
 
-Ctltype _divtype = { "div", divfiles, divverbs, nil, nil, nil, _spikemouse, nil, 0 };
+Ctltype _divtype = { "div", divfiles, divverbs, nil, nil, nil, _nodemouse, nil, 0 };
 
 void
 _drawdiv(Uxctl *c, Rectangle r)

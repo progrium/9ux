@@ -2,8 +2,8 @@
 
 Gaps found while building 9/UX on h9 (pinned in `scripts/pins.sh`). Each
 entry says who found it, what happens, the workaround in this repo, and
-what h9 would need. The h9 stream (H in [workplan.md](workplan.md))
-takes them upstream; entries it has dealt with move to "Resolved" at
+what h9 would need. They are taken upstream to
+[hyper9](https://github.com/progrium/hyper9); entries it has dealt with move to "Resolved" at
 the end.
 
 ## isoroot trees lack the kernel's mount points

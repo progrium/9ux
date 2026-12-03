@@ -21,17 +21,6 @@ enum
 
 static Alert	*alerts;
 
-Alert*
-alertbywin(Uxwin *w)
-{
-	Alert *a;
-
-	for(a = alerts; a != nil; a = a->next)
-		if(a->w == w)
-			return a;
-	return nil;
-}
-
 /* break msg into lines of at most Wrap characters, at spaces when it can */
 static int
 wrap(char *msg, char **line, int max)
