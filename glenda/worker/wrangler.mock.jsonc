@@ -1,0 +1,42 @@
+// For `npm run dev:mock`: wrangler.jsonc without the Workers AI binding,
+// which `wrangler dev` can only reach with a Cloudflare login, and with the
+// mock model on. Never deploy this one.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "glenda-api-mock",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+
+  // Exact counters for the quotas, and the session-signing key.
+  "durable_objects": {
+    "bindings": [{ "name": "QUOTA", "class_name": "Quota" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }],
+
+  // Per-IP rate limits. period is 10 or 60 seconds; counts are per
+  // Cloudflare location and approximate, which is why the quotas above exist.
+  "ratelimits": [
+    { "name": "CHAT_RATE", "namespace_id": "4101", "simple": { "limit": 15, "period": 60 } },
+    { "name": "SESSION_RATE", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } }
+  ],
+
+  // Every limit, with the defaults src/worker.js uses when one is absent.
+  "vars": {
+    // src/mock.js answers in place of Workers AI.
+    "MOCK_AI": "1",
+    "ALLOWED_ORIGINS": "http://localhost:8788,http://127.0.0.1:8788",
+    "MODEL": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
+    "ALLOWED_TOOLS": "read,bash,edit,write",
+    "ALLOW_REASONING": "0",
+    "MAX_OUTPUT_TOKENS": "4096",
+    "MAX_BODY_BYTES": "262144",
+    "MAX_MESSAGES": "400",
+    "SESSION_TTL_SECONDS": "1800",
+    "SESSION_MAX_REQUESTS": "80",
+    "IP_DAILY_REQUESTS": "300",
+    "GLOBAL_DAILY_REQUESTS": "5000",
+    "GLOBAL_DAILY_TOKENS": "10000000"
+  },
+
+  "observability": { "enabled": true }
+}
