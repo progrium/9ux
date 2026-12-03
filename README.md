@@ -163,7 +163,6 @@ clipd/                 typed clipboard
 desktop/                Desktop
 apps/sample/           libux sample app
 apps/runcmd/           Run Command
-apps/spike/            the uitree spike's demo (flexbox, svg, styled text)
 web/, site/            the website and its live demo's session
 assets/                style guide, mockups, icons, cursors, patterns
 test/                  harness, fakes, rio regression, GUI and e2e tests

@@ -43,7 +43,7 @@ enum {
 	Kscroll,
 	Kchooser,
 	Kcons,
-	/* the spike's (flex.c, svg.c, stext.c, widget.c) */
+	/* laid out by style words (flex.c, svg.c, stext.c, widget.c) */
 	Kdiv,
 	Ksvg,
 	Kstext,
@@ -1200,7 +1200,7 @@ setgeom(Node *n, Rectangle r)
 	Cc *pc, *c;
 
 	free(n->style);
-	if(eqrect(r, ZR)){	/* laid out by its style words (spike), which it keeps */
+	if(eqrect(r, ZR)){	/* laid out by its style words, which it keeps */
 		c = ccbynode(n->id);
 		n->style = estrdup(c != nil && c->style != nil ? c->style : "");
 		return;
@@ -1265,7 +1265,7 @@ nodeof(Uxctl *c, Cc **ccp)
 }
 
 /*
- * The spike's controls (flex.c, svg.c, stext.c, widget.c), as nodes.
+ * The style-word controls (flex.c, svg.c, stext.c, widget.c), as nodes.
  * They're laid out by their style words (uxstyle), which are the node's
  * style; their props follow uitree's specs.
  */

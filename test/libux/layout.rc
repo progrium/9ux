@@ -1,0 +1,7 @@
+#!/bin/rc
+# libux's layout test app from the tree, with the system resources from
+# the tree, publishing its UI tree at /srv/ux.$user.layout. Arguments go to it.
+cd /mnt/term/cwd/libux/test
+O=`{sed -n 's/^O=//p' /$objtype/mkfile}
+resfs=../../resfs/$O.resfs uxsysres=../../assets/gen/system.rsrc uxpublic=1 uxdrawdebug=1 \
+	exec ./$O.layoutapp $* >[2]$work/layout.err

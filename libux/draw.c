@@ -421,7 +421,7 @@ drawlabel(Uxctl *c, Rectangle r)
 	x = r.min.x;
 	if(c->state & UXright)
 		x = r.max.x - stringwidth(f, s);
-	if(c->st != nil && c->st->set){	/* spike: style words */
+	if(c->st != nil && c->st->set){	/* style words */
 		f = _stylefont(c->w, c->st, 1);
 		if(c->st->hasfg)
 			col = c->st->fg;
@@ -916,7 +916,7 @@ _redraw(Uxwin *w)
 	if(w->img == nil)
 		return;
 	t0 = nsec();
-	/* spike: a window with a root style is laid out by flexbox */
+	/* a window with a root style is laid out by flexbox */
 	_flexlayout(w);
 	/* consoles first: they size themselves, and their scroll views, to their text */
 	for(i = 0; i < w->nctl; i++)
@@ -939,11 +939,11 @@ _redraw(Uxwin *w)
 		char *e;
 
 		if(dbg < 0){
-			e = getenv("uxspikedebug");
+			e = getenv("uxdrawdebug");
 			dbg = e != nil;
 			free(e);
 		}
-		if(dbg)	/* spike: how long a whole-window redraw takes */
+		if(dbg)	/* how long a whole-window redraw takes */
 			fprint(2, "redraw %lldµs\n", (nsec()-t0)/1000);
 	}
 }

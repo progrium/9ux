@@ -1,6 +1,6 @@
 #!/bin/rc
 # The controls the sample doesn't have, through test/ctlapp: the file
-# chooser (libux/types/file-chooser/spec), and the spike's select,
+# chooser (libux/types/file-chooser/spec), and the style-word select,
 # radios, slider, switch, tabs, svg, styled-text and divs, with style
 # words. Run from libux: rc test/controls.rc
 rfork ne
@@ -115,7 +115,7 @@ inject event select 'win=main' 'node=people' 'via=ctl'
 same $ctlout/people.sel '2
 '
 
-test=spike-nodes
+test=style-nodes
 same $w/type 'div
 '
 same $w/style 'v-flex p=12 gap=8

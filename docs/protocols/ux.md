@@ -6,7 +6,7 @@ apps' trees), and `test/fakes/fakeapp` · **Fake:**
 [README.md](README.md)
 
 > **What this document covers now.** Every libux app (Desktop, Run
-> Command, the sample, the spike) and uxkit serves its windows and
+> Command, the sample) and uxkit serves its windows and
 > controls as a **uitree** node tree (`win/NAME/...`), described in
 > [uitree.md](uitree.md). This document is still the reference for
 > **uxd**: `/mnt/ux`, registration, rights, grants and redaction, which

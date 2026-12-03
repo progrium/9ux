@@ -1,6 +1,6 @@
 /*
  * Drawing (uxkit -d): mirror the uitree model into libux windows and
- * controls, laid out by the spike's flexbox, and send the clicks and
+ * controls, laid out by flexbox, and send the clicks and
  * close boxes back as uitree events.
  *
  * uisync runs after every change, on the 9P proc with the model held.

@@ -38,7 +38,7 @@ echo click >$a/win/main/save/ctl                # press it
 
 | Piece | Role | Code |
 |---|---|---|
-| libux | The uitree host inside every C app (Desktop, Run Command, the sample, the spike). Its model, ctl parser, events and 9P server are `libux/t*.c` and [tree.h](../../libux/tree.h); [tapi.c](../../libux/tapi.c) maps the C API onto nodes | `libux/` |
+| libux | The uitree host inside every C app (Desktop, Run Command, the sample). Its model, ctl parser, events and 9P server are `libux/t*.c` and [tree.h](../../libux/tree.h); [tapi.c](../../libux/tapi.c) maps the C API onto nodes | `libux/` |
 | uxkit | The same host as a program: it serves `$ui` (mounted at `/mnt/ui`) and runs a client in it, so an rc script can build an app out of files. `uxkit -d` draws the tree with libux's controls; without `-d` it is the headless host uitree's conformance suite drives | [uxkit/main.c](../../uxkit/main.c) |
 | uxd | Takes each app's tree at registration and serves it under `/mnt/ux/apps/APPID/`, passing reads, writes and events through and adding rights and redaction | [uxd/](../../uxd/README.md), [ux.md](ux.md) |
 | rio | Not a uitree server. It draws the menu bar and chrome, routes input, and tells apps about focus and the theme over `/dev/ux` | [devux.md](devux.md) |
@@ -401,15 +401,15 @@ conformance test.
 `debug/windows` gives each window's place on screen for GUI tests that
 click. Environment: `uxheadless=1` serves the tree and draws nothing;
 `uxpublic=1` posts the tree in `/srv`; `uxkitdebug=1` leaves a proc
-asleep on a failed heap assertion so acid can read it; `uxspikedebug=1`
-prints layout times.
+asleep on a failed heap assertion so acid can read it; `uxdrawdebug=1`
+prints redraw times.
 
 Where it's tested:
 
 - `libux/test/*.rc` (`mk test` in libux): the sample app headless,
   every control as a node, sets, clicks, lists, icon views, menus,
   dialogs, a stalled reader, menu bar registration, drag, clipboard,
-  and through `test/ctlapp.c` the file chooser, columns and the spike
+  and through `test/ctlapp.c` the file chooser, columns and the flexbox-laid
   controls.
 - `test/uxkit/`: rc clients (`form.rc`, `widgets.rc`, `tools.rc`,
   `demo.rc`) drawn by `uxkit -d` and driven by `uxkit_test.zig`.

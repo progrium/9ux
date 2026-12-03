@@ -547,7 +547,7 @@ hovernote(Uxctl *c, int on)
 	_notify(c->fn, c->arg, &e);
 }
 
-/* spike: UXhover as the pointer moves between controls, and canvas moves */
+/* UXhover as the pointer moves between controls, and canvas moves */
 static void
 hovering(Uxwin *w, Mouse *m)
 {
