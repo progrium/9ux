@@ -280,8 +280,8 @@ roles, into [`mockups/dark/`](mockups/dark/).
 
 ## Theme explorations
 
-`tools/mockup.py` can draw the same scenes in other themes, to try
-directions before changing the guide. They are in
+`tools/mockup.py` keeps a few other themes that were tried before the
+guide settled, and draws their title bars side by side in
 [`mockups/themes/`](mockups/themes/); every theme keeps the global menu
 bar, the Desktop and the palette, and changes only chrome and controls.
 
