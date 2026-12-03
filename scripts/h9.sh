@@ -5,8 +5,8 @@
 # builds it, then provides a 9front root tree (with /sys/src) on first use:
 #
 #   Linux x86_64 (no KVM; CI): the release's amd64 ISO, unpacked with h9's
-#     isoroot tool. h9 runs it on the native backend (--backend native is
-#     added for you unless you pass --backend).
+#     isoroot tool. h9 runs it on the sud engine (--engine sud is
+#     added for you unless you pass --engine).
 #   macOS arm64 and Linux with KVM: `zig build mkroot -- --src`, which
 #     needs QEMU (see h9's DEVELOPING.md).
 #
@@ -23,7 +23,7 @@ src="$top/.local/hyper9"
 os=$(uname -s)
 arch=$(uname -m)
 
-# isoroot: the native backend runs amd64 binaries with no hypervisor, which
+# isoroot: the sud engine runs amd64 binaries with no hypervisor, which
 # is what CI has; everything else builds the root the way h9 documents.
 want_iso=0
 if [ "$os" = Linux ] && [ "$arch" = x86_64 ] && [ ! -w /dev/kvm ]; then
@@ -135,8 +135,11 @@ esac
 
 if [ $want_iso = 1 ]; then
 	case " $* " in
-	*" --backend"*) ;;
-	*) set -- --backend native "$@" ;;
+	*" --engine"*) ;;
+	*) set -- --engine sud "$@" ;;
 	esac
 fi
+# h9 no longer finds a root beside its build: with nothing on / it uses
+# $H9ROOT, and otherwise only its small built-in root.
+export H9ROOT="$root"
 exec "$H9" "$@"

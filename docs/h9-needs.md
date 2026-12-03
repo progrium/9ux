@@ -96,28 +96,54 @@ the end.
 - **h9 would need:** an `Rerror` to a mount's attach to fail the mount
   with that error, as on 9front.
 
-## Linux programs get no terminal in a 9front window
+## Linux programs in Run Command: what linux-window-tty leaves
 
-- **Found by:** Run Command's xterm work (progrium/9ux#29), at H9_REV
-  178dcfb, and hyper9's own runs of Alpine under 9/UX.
-- **What happens:** a Linux program whose stdin or stdout is a window's
-  `/dev/cons` (rio's, vt's, Run Command's) gets `ENOTTY` from every
-  terminal ioctl. Colours and line editing work, since Run Command's
-  console is an xterm, but vim, less and htop can't put the window in
-  raw mode or read its size.
-- **Workaround:** none in this repo. Run Command already publishes what
-  a fix needs: `TERM=xterm-256color`, and `LINES`, `COLS` and `WINCH`
-  kept current with `winchon` interrupts, as vt(1) does.
-- **h9 has it now, after the pin.** hyper9's `linux-window-tty`
-  (progrium/hyper9#397, `design/linux-window-tty.md`) connects a `#τ`
-  pty to the window on a Linux program's first terminal call and reads
-  exactly those variables. It landed after `H9_REV`, so 9/UX gets it
-  when the pin is bumped past it. Move this entry to Resolved then.
+- **Found by:** test/linux, at H9_REV 7bfb0ef (linux-window-tty), sud
+  engine, Alpine 3.22.
+- **^C while nothing reads the terminal.** ^C reaches a Linux program's
+  line discipline only while the bridge reads the window, which is while
+  something on the pty reads or polls it. During `sleep 60` the window
+  is cooked, Run Command keeps ^C as text, and the program runs on.
+  **Workaround:** Delete, Run Command's interrupt key, posts `interrupt`,
+  which h9 turns into SIGINT. **h9 would need:** a way to see ^C while
+  the window is cooked, such as holding raw mode while the pty's
+  foreground group isn't rc's, or Run Command posting `interrupt` for ^C
+  when a bridge holds consctl.
+- **vim's timeout.** h9 has no `timer_create`, so vim says "E1286: Could
+  not set timeout: Function not implemented" and waits for Enter when it
+  starts, and again from the matchparen plugin each time the cursor
+  moves. **Workaround:** `vim --cmd 'let g:loaded_matchparen=1' -c 'set
+  redrawtime=0'`. **h9 would need:** POSIX timers (`timer_create`,
+  `timer_settime`, `timer_delete`) with SIGEV_SIGNAL and SIGEV_THREAD_ID.
+- **Keys typed as a program exits.** A key typed in the moment a
+  program dies can reach ash after the keys that followed it (the
+  bridge has a read of the window in flight). **Workaround:** the test
+  waits a second before typing. **h9 would need:** the flushed read's
+  bytes put back in front, as the proposal's "The bridge's loops" says.
+- **No LANG.** Neither h9 nor Run Command sets `LANG`, and btop refuses
+  to start without a UTF-8 locale. **Workaround:** `LANG=C.UTF-8`.
+  **h9 would need:** `LANG=C.UTF-8` as a default for Linux programs, as
+  it has PATH and HOME (9front is UTF-8 throughout).
+- **Smaller things.** htop shows CPU% as N/A and btop's CPU graph stays
+  empty, there's no `/sys/class/net` or `/proc/net/dev` (btop's net
+  box shows nothing), and the bridge's three
+  kernel processes appear in `ps` and htop as Linux processes named
+  `wtty`.
 
 ## Resolved
 
 Fixed in h9 by [progrium/hyper9#153](https://github.com/progrium/hyper9/pull/153),
 or found not to be a gap.
+
+- **Linux programs get no terminal in a 9front window** (Run Command's
+  xterm work, progrium/9ux#29). A Linux program on a window's
+  `/dev/cons` got `ENOTTY` from every terminal ioctl, so vim, less and
+  htop couldn't go raw or read the size. hyper9's `linux-window-tty`
+  (progrium/hyper9#397) connects a `#τ` pty to the window on the first
+  terminal call, and progrium/hyper9#398 fixed Backspace, the height
+  after a resize, and the host's interface names. test/linux runs ash,
+  vi, vim, nano, less, htop, btop and Claude Code in Run Command; what's
+  left is above, under "Linux programs in Run Command".
 
 - **Occasional faults on fresh heap pages under load** (S2, S9). The
   guess was right. When one process of an `RFMEM` group grew the shared

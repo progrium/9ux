@@ -26,7 +26,7 @@ What that gives 9/UX:
 | Drive the 9P interfaces from tests | Machines are embeddable from Zig (`docs/embedding.md`), and `h9 --serve` exports a machine's namespace over 9P, so `/dev/ux` and `/mnt/ux` can be read and written from the test harness or from host tools. |
 | Remote volumes for Desktop | A second h9 with `--serve` is a remote 9P file server; `--root 'tcp!host!564'` and `mount` let the session reach it. Good for acceptance criterion 7. |
 | Isolation | Copy-on-write root by default, `--write=ephemeral`, and `--net=disable`, so `mk install` and test runs never damage the root tree. |
-| CI | On x86_64 Linux without KVM, `--backend native` runs amd64 binaries at native speed, and an amd64 root can be unpacked from the release ISO. |
+| CI | On x86_64 Linux without KVM, `--engine sud` runs amd64 binaries at native speed, and an amd64 root can be unpacked from the release ISO. |
 | A browser demo | h9's browser host runs 9front's 386 programs in a browser tab, with graphics on a canvas; the website's live demo is 9/UX on it (see [The web demo](#the-web-demo)). |
 
 Both projects pin 9front 11952, and `rio/` is imported from that
@@ -155,7 +155,7 @@ These were assumptions about h9 when this plan was written. Results, at
 `H9_REV` b27cacd (details and gaps in [h9-needs.md](h9-needs.md)):
 
 - **Headless with the native backend on Linux CI: works.** GitHub's
-  x86\_64 runners have no KVM; `--backend native` runs the amd64 root
+  x86\_64 runners have no KVM; `--engine sud` runs the amd64 root
   unpacked from the release ISO, and the harness's headless screen runs
   there. `rio/` builds in well under a second and the whole regression
   suite takes about 15 seconds. `scripts/h9.sh` picks this setup on any

@@ -4,7 +4,7 @@
 # pins a known-good commit. scripts/h9.sh builds it into .local/hyper9.
 # To use your own checkout instead, set H9=/path/to/zig-out/bin/h9.
 H9_REPO=https://github.com/progrium/hyper9
-H9_REV=178dcfb9147ed9e3be9127b8ab72c546c44ddb2a
+H9_REV=d61daafae6e772c23359606511d33cd0c01ad6db
 
 # h9 for the website's live demo (scripts/web.sh): its browser host,
 # with graphics on a canvas (hyper9's design/browser-gfx.md), and
@@ -23,4 +23,4 @@ NINEFRONT_AMD64_ISO_SHA256=ee90b5e8a8d6b4ee8ad950322f91e338f698dae18c7f5e5800a65
 
 # Zig, for building h9 and the test harness: h9 at H9_REV needs this
 # release. scripts/zig.sh fetches it into .local/zig if it isn't on PATH.
-ZIG_VERSION=0.16.0
+ZIG_VERSION=0.17.1

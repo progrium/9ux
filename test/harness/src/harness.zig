@@ -77,8 +77,9 @@ pub const Key = struct {
     pub const print: u21 = kf | 0x10;
     pub const left: u21 = kf | 0x11;
     pub const right: u21 = kf | 0x12;
-    pub const down: u21 = 0x80;
-    pub const view: u21 = 0x80;
+    pub const spec: u21 = 0xF800;
+    pub const down: u21 = spec | 0x00; // Kview
+    pub const view: u21 = spec | 0x00;
     pub const pgdown: u21 = kf | 0x13;
     pub const ins: u21 = kf | 0x14;
     pub const end: u21 = kf | 0x18;
@@ -164,6 +165,10 @@ pub const Options = struct {
     start_timeout_ms: u64 = 60_000,
     /// The name of the session's work directory, .local/test/run/NAME.
     name: []const u8 = "session",
+    /// A Linux root tree on the host, relative to the repository, mounted
+    /// on `#L` (h9's `--dir PATH:#L`), so Linux programs run beside
+    /// 9front's.
+    linux_root: ?[]const u8 = null,
 };
 
 pub const Error = error{
@@ -203,6 +208,8 @@ pub const Session = struct {
     /// Buttons held, for move() during a drag.
     buttons: u8 = 0,
     mouse_at: Point = .{ .x = 0, .y = 0 },
+    mounts: [2]h9.Machine.Mount = undefined,
+    linux_root: []u8 = &.{},
 
     /// Starts rio on the headless screen and waits until its agent runs
     /// commands. Call `stop` when done.
@@ -249,7 +256,7 @@ pub const Session = struct {
         cwd.deleteTree(io, s.work) catch {};
         try cwd.createDirPath(io, s.work);
 
-        const arch: h9.vmm.Arch = h9.vmm.host_arch orelse return error.WrongArch;
+        const arch: h9.engine.Arch = h9.engine.host_arch orelse return error.WrongArch;
         const rio_rel = opts.rio orelse switch (arch) {
             .amd64 => "rio/6.out",
             .arm64 => "rio/7.out",
@@ -275,16 +282,27 @@ pub const Session = struct {
         }
 
         headless.setClipboard("");
+        // The 9front root on `/` (h9's `--dir ROOT`), and a Linux root on `#L`.
+        s.mounts[0] = .{ .kind = .dir, .src = s.root, .dst = "/" };
+        var nmounts: usize = 1;
+        if (opts.linux_root) |lr| {
+            s.linux_root = try std.fs.path.join(gpa, &.{ s.repo, lr });
+            // Without the tree (scripts/alpine.sh makes it), the test skips.
+            cwd.access(io, s.linux_root, .{}) catch return error.SkipZigTest;
+            s.mounts[1] = .{ .kind = .dir, .src = s.linux_root, .dst = "#L", .contained = true };
+            nmounts = 2;
+        }
         s.m = h9.Machine.init(gpa, io, .{
-            .backend = backend(),
+            .mounts = s.mounts[0..nmounts],
+            .engine = engine(),
             .arch = arch,
-            .root = .{ .dir = s.root },
             .cwd = s.repo,
             .policy = .{ .timeout_ns = opts.timeout_s * std.time.ns_per_s },
-            .gfx = .{},
+            .gfx = .{ .screen = .headless },
+            .nine_prog = true,
             .stdio = .{ .out = &s.out.writer, .err = &s.err.writer },
         }) catch |e| {
-            std.debug.print("harness: can't make a machine on backend {t}: {t}\n", .{ backend(), e });
+            std.debug.print("harness: can't make a machine on engine {t}: {t}\n", .{ engine(), e });
             return e;
         };
         s.started = true;
@@ -312,11 +330,11 @@ pub const Session = struct {
         return error.StartTimeout;
     }
 
-    fn backend() h9.vmm.BackendKind {
-        // KVM where it's usable; the native backend on x86_64 Linux
+    fn engine() h9.engine.Choice {
+        // KVM where it's usable; the sud engine on x86_64 Linux
         // without it (CI), which `.auto` never picks by itself.
         if (builtin.os.tag == .linux and builtin.cpu.arch == .x86_64) {
-            std.Io.Dir.cwd().access(std.testing.io, "/dev/kvm", .{ .read = true, .write = true }) catch return .native;
+            std.Io.Dir.cwd().access(std.testing.io, "/dev/kvm", .{ .read = true, .write = true }) catch return .sud;
         }
         return .auto;
     }
@@ -361,7 +379,7 @@ pub const Session = struct {
     }
 
     fn freeStrings(s: *Session) void {
-        for ([_][]u8{ s.prog, s.init_cmd, s.repo, s.root, s.work, s.work_guest }) |b| s.gpa.free(b);
+        for ([_][]u8{ s.prog, s.init_cmd, s.repo, s.root, s.work, s.work_guest, s.linux_root }) |b| s.gpa.free(b);
     }
 
     // ---- Commands in the machine ----
@@ -791,7 +809,8 @@ pub const Session = struct {
         const data = img.encodePng(gpa) catch return;
         defer gpa.free(data);
         std.Io.Dir.cwd().writeFile(io, .{ .sub_path = p, .data = data }) catch return;
-        std.debug.print("harness: saved {s}\n", .{p});
+        // Not printed: since Zig 0.17 a test that writes to stderr fails
+        // its step, and a screenshot on success isn't a failure.
     }
 
     /// Saves the whole screen as an artifact.

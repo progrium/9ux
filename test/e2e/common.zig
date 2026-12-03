@@ -155,7 +155,7 @@ pub fn waitItems(s: *Session, win: []const u8, needle: []const u8) !void {
 pub fn barTitles(s: *Session) ![8]i32 {
     const img = try s.screenshot();
     defer img.deinit(gpa);
-    var out = [_]i32{0} ** 8;
+    var out: [8]i32 = @splat(0);
     var n: usize = 0;
     var first: i32 = -1;
     var last: i32 = -100;

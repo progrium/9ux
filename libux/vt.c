@@ -1898,6 +1898,7 @@ vtkey(Vt *vt, Rune r, char *b, int nb)
 	case Kpgup:	s = "\033[5~"; break;
 	case Kpgdown:	s = "\033[6~"; break;
 	case Kins:	s = "\033[2~"; break;
+	case '\n':	s = "\r"; break;	/* Return, as xterm and vt(1) send it */
 	default:
 		if(r >= KF+1 && r <= KF+12)
 			s = fn[r-KF-1];

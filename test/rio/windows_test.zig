@@ -42,7 +42,8 @@ test "window -m attaches /mnt/wsys with a new spec, and the window gets winid, w
     try std.testing.expectEqual(id, try std.fmt.parseInt(u32, std.mem.trim(u8, winid, " "), 10));
     // winname names the window's image, window.ID.N.
     const winname = lines.next().?;
-    try std.testing.expect(std.mem.startsWith(u8, winname, try std.fmt.bufPrint(@constCast(&[_]u8{0} ** 32), "window.{d}.", .{id})));
+    var nb: [32]u8 = undefined;
+    try std.testing.expect(std.mem.startsWith(u8, winname, try std.fmt.bufPrint(&nb, "window.{d}.", .{id})));
     // window -x labels the window with the command's name.
     try std.testing.expectEqualStrings("rc", lines.next().?);
     // The window's own files are bound over /dev.
@@ -85,6 +86,10 @@ test "a window's label, text and wdir files read back through /dev/wsys" {
     try s.openWindow(rect(100, 100, 600, 400), "echo hello from the window; sleep 1000");
     const id = try c.onlyWindow(s);
     var p: [64]u8 = undefined;
+    // rio labels a new window ("rc" here) once its shell has started
+    // (wsetpid), which can be after the window is listed: wait for that,
+    // or it overwrites the label written here.
+    try s.waitRc(try std.fmt.bufPrint(&p, "grep -s '^rc' /dev/wsys/{d}/label", .{id}), 10_000);
     try s.writeFile(try std.fmt.bufPrint(&p, "/dev/wsys/{d}/label", .{id}), "relabeled");
     const label = try s.readFile(try std.fmt.bufPrint(&p, "/dev/wsys/{d}/label", .{id}));
     defer gpa.free(label);
