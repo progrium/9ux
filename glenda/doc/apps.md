@@ -40,6 +40,39 @@ fails (an unknown style word, say) makes nothing from that write, so
 the window comes up empty or half built: look for `echo: write error`
 in the err file, or `grep '^error' /mnt/ux/apps/todo-1/trace`.
 
+## Building a window live
+
+Before there's a script, a window can be built by hand, one write at a
+time, as the uitree demo videos do. `uxkit -n NAME -s NAME` hosts an
+empty app, posts its tree in `/srv/NAME`, and runs a client that only
+has to stay up; mounting `/srv/NAME` gives you the app's own tree, where
+`new`, `delete` and every prop file work (through `/mnt/ux` they don't).
+
+    window -m -r 420 80 760 340 rc -c 'uxkit -d -n hello -s hello rc -c ''cat $ui/events >/tmp/hello.ev'' >[2]/tmp/hello.err'
+    for(i in `{seq 100}) if(! test -e /srv/hello) sleep 0.1
+    mkdir -p /n/hello
+    mount /srv/hello /n/hello
+    echo window main 'title=Hello' >/n/hello/ctl
+    echo show >/n/hello/win/main/ctl
+
+    w=/n/hello/win/main
+    echo 'set . : v-flex size-full p=16 gap=12 bg=background' >$w/ctl
+    echo 'new text msg text=''Hello from rc'' : text-xl font-bold' >$w/ctl
+    echo 'new div row : h-flex gap=8' >$w/ctl
+    echo 'new button row/ok tag=ok label=OK' >$w/ctl
+    echo 'set row/ok ''label=Press me''' >$w/ctl
+    echo 'Hello, 9front' >$w/msg/text
+    echo delete row >$w/ctl
+    cat $w/tree
+
+The client logs every event to `/tmp/hello.ev`, so a click on screen,
+or `echo click >/mnt/ux/apps/hello-1/win/main/row/ok/ctl`, can be read
+back with a plain `cat`. `cat $w/tree >hello.tree` saves the window as a
+document, and writing that to a window's `tree` file
+(`cat hello.tree >$r/tree`) rebuilds it, so a script can start from what
+was built live. `echo quit >/n/hello/ctl` ends the app and frees the
+name; then `unmount /n/hello`.
+
 ## The window
 
     r=$ui/win/main
@@ -108,8 +141,9 @@ person's, with `via=ctl`.
 ## Things to know
 
 - uxd lets other programs `set` and click, but not `new` or `delete`:
-  only the app itself changes its own shape. So to add a feature, edit
-  the script, not the running tree.
+  only the app itself changes its own shape. A window you host with
+  `uxkit -s` (Building a window live) is yours, so try a layout there,
+  then put it in the script.
 - A node's `bounds` file says where it was laid out, which helps when
   a layout looks wrong.
 - The app's working directory is wherever it was started; `todo.rc`
