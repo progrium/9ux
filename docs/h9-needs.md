@@ -155,23 +155,6 @@ the end.
 - **h9 would need:** a directory to keep its type and dev (and ideally
   its qid path) when the overlay copies it up, as a 9front bind does.
 
-## A Linux program's fourth exec fails on the browser host
-
-- **Found by:** the Glenda page, at H9_WEB_REV e523e2b and at 49a6945
-  (before hyper9#413), so it isn't new with this pin.
-- **What happens:** Glenda (Go, linux/386) runs her rc tool through Go's
-  `os/exec`. On the page, the first three commands run and every one
-  after fails at once with `fork/exec /9/bin/rc: exec format error`
-  (`fork/exec /9/bin/glenda` with the old `execRC` workaround), until
-  the page reloads. Natively (sud engine) she ran five in a row, so it
-  looks like the browser host's executor (h86), not the exec itself.
-  h9 reports `exec header invalid` for any error reading the program
-  other than not-found and out-of-memory (`execError` in machine.zig),
-  so the real error is hidden.
-- **Workaround:** none; reloading the page gives three more.
-- **h9 would need:** to be looked at; repro: glenda.html with the mock
-  API, four `mock-run: echo hi` requests.
-
 ## Desktop volumes sometimes come up offline
 
 - **Found by:** the Glenda page, at H9_WEB_REV d61daaf, browser host.
@@ -183,12 +166,28 @@ the end.
 - **h9 would need:** to be looked at once it can be reproduced; it may
   be the same as "A GUI session once failed to start under load". A
   volume that went offline after a write, rather than at the start, was
-  "A directory gets a new device when the overlay copies it up".
+  "A directory gets a new device when the overlay copies it up", and a
+  volume that went offline later, with programs failing to start, was
+  "Host files stop opening after about 4,100 opens" under Resolved.
 
 ## Resolved
 
 Fixed in h9 by [progrium/hyper9#153](https://github.com/progrium/hyper9/pull/153),
 or found not to be a gap.
+
+- **Host files stop opening after about 4,100 opens** (the Glenda page,
+  at H9_WEB_REV d0e2113 and before: "the home drive goes offline", and
+  a Linux program's fourth exec failing with `exec format error`). The
+  browser host's WASI (`wasi-mem.js`) never reused an fd number, and
+  h9's `fscheck.c` noted fd paths in a table of 4096, so every host
+  file open after that was refused as "file does not exist". Programs
+  then failed with `exec header invalid`, and Desktop's check of the
+  home folder failed, so it showed the volume offline. Desktop opens
+  the folder every second, so it happened at what looked like random
+  times, and Glenda's commands brought it on within about a dozen.
+  [progrium/hyper9#430](https://github.com/progrium/hyper9/pull/430)
+  reuses closed fd numbers and grows the table; at H9_WEB_REV ecdee1f
+  the page ran 40 of her commands with the volume online.
 
 - **A Linux program running 9front programs: exec and kill** (the Glenda
   page, at H9_REV d61daaf). Go's `os/exec` vforks, and h9 released a
